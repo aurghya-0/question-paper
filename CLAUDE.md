@@ -120,6 +120,11 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 - Header: title + round account button (initial; menu with name, mobile, পাসওয়ার্ড বদলান, বেরিয়ে যান) and tabs
   নতুন প্রশ্নপত্র | আমার প্রশ্নপত্র | শিক্ষক (admin only); `showView()` sets the active tab. Steps ২–৪ are dimmed and
   `inert` until class + subject are chosen; a finished step's margin number is circled in ink (`.step.done`).
+- Desktop (≥ 64rem) is a different layout: the form becomes a left control column and `#paper-pane` on the right
+  shows an A4 sheet. `renderPaperPreview()` draws it live from the form and breakdown (ghost lines, same
+  numbering as the generator; `aria-hidden` while it's only an outline), animates the lines while writing, and
+  shows the real questions on the result screen. History/admin use the full width with card grids. Phones never
+  show the pane (`display: none` below 64rem), so the mobile UI is unchanged.
 - `/` is served with `?v=<content hash>` on app.css/app.js and `Cache-Control: no-cache`, so phones never mix a
   new page with old cached assets after a deploy. Keep asset links as `/static/app.css` / `/static/app.js`.
 - Views: sign-in (mobile + password), password change (forced after a temporary password), admin "শিক্ষক

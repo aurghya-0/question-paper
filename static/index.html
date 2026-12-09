@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
+  <div class="app-shell" id="shell">
   <main class="sheet">
     <header class="masthead">
       <div class="topbar">
@@ -244,6 +245,13 @@
       <button type="button" class="btn btn-line btn-small" id="history-more" hidden>আরও দেখুন</button>
     </section>
   </main>
+
+  <!-- Desktop only: the question paper itself, drawn live from the form and replaced by the real questions. -->
+  <aside class="paper-pane" id="paper-pane" aria-label="প্রশ্নপত্রের নমুনা">
+    <p class="paper-pane-note" id="paper-pane-note"></p>
+    <article class="paper-a4" id="paper-a4"></article>
+  </aside>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

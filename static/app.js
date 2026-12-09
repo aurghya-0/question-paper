@@ -375,6 +375,7 @@ function updateProgress() {
   $("step-class").classList.toggle("done", ready);
   $("step-exam").classList.toggle("done", ready && !!fullMarks() && !schemeProblem());
   $("step-source").classList.toggle("done", ready && topicOk);
+  renderPaperPreview();
 }
 
 function updateSummary() {
@@ -499,6 +500,7 @@ let timer = null;
 function setWorking(on, startedAt = Date.now(), marks = fullMarks() || 40, what = null) {
   showView(on ? "working" : "form");
   if (on) $("working-what").textContent = what || $("summary").textContent;
+  renderPaperPreview();
   $("submit").disabled = on;
   clearInterval(timer);
   if (on) {
@@ -596,6 +598,7 @@ function showView(id) {
   for (const v of VIEWS) $(v).hidden = v !== id;
   const onForm = ["form", "working", "result"].includes(id);
   if (onForm) formView = id;
+  $("shell").classList.toggle("with-paper", onForm);
   document.querySelector(".lede").hidden = id !== "form";
   const forcedPassword = id === "password-view" && me?.must_change_password;
   $("tabs").hidden = id === "signin" || forcedPassword;
@@ -608,6 +611,7 @@ function showView(id) {
     if (active) $(tabId).setAttribute("aria-current", "page"); else $(tabId).removeAttribute("aria-current");
   }
   if (!onForm) window.scrollTo({ top: 0 });
+  if (onForm) renderPaperPreview();
 }
 
 function setMe(user) {
@@ -947,6 +951,7 @@ $("history-more").addEventListener("click", loadPapers);
 
 function showResult(data) {
   const p = data.paper;
+  shownPaper = p;
   const questions = p.sections.reduce((n, s) => n + s.questions.length, 0);
   $("result-meta").textContent =
     `${CLASS_NAMES[p.class_level]} শ্রেণি${p.semester ? `, ${SEMESTER_NAMES[p.semester]} সেমিস্টার` : ""}, ` +
@@ -1017,6 +1022,149 @@ $("again").addEventListener("click", () => {
   $("topic").focus();
   window.scrollTo({ top: 0 });
 });
+
+// ---------- desktop: the question paper, drawn live (CSS hides it on phones) ----------
+
+let shownPaper = null;   // the finished paper shown on the result screen
+
+function renderPaperPreview() {
+  const sheet = $("paper-a4");
+  if (!sheet) return;
+  const finished = formView === "result" && shownPaper;
+  sheet.classList.toggle("writing", formView === "working");
+  sheet.classList.toggle("outline", !finished);
+  // The outline is a visual sketch; only the finished paper is real content for screen readers.
+  if (finished) sheet.removeAttribute("aria-hidden"); else sheet.setAttribute("aria-hidden", "true");
+  $("paper-pane-note").textContent = finished
+    ? "তৈরি হওয়া প্রশ্নপত্র। ছাপার PDF বাঁ দিক থেকে খুলুন।"
+    : formView === "working"
+      ? "প্রশ্নপত্র লেখা হচ্ছে…"
+      : "আপনার বাছাই অনুযায়ী প্রশ্নপত্রের কাঠামো। প্রশ্নগুলি তৈরি হলে এখানে দেখা যাবে।";
+  sheet.replaceChildren(...(finished ? paperFromResult(shownPaper) : paperOutline()));
+}
+
+function paperHead({ board, school, exam, title, topic, minutes, marks }) {
+  const head = el("header", { className: "pa-head" });
+  if (school) head.append(el("p", { className: "pa-school", textContent: school }));
+  head.append(el("p", { className: school ? "pa-board" : "pa-board pa-board-big", textContent: board }));
+  if (exam) head.append(el("p", { className: "pa-exam", textContent: exam }));
+  head.append(el("p", { className: "pa-title", textContent: title }));
+  if (topic) head.append(el("p", { className: "pa-topic", textContent: topic }));
+  const facts = el("div", { className: "pa-facts" },
+    el("span", { textContent: `সময়: ${minutes ? durationLabel(minutes) : "—"}` }),
+    el("span", { textContent: `পূর্ণমান: ${marks ? bn(marks) : "—"}` }));
+  return [head, facts];
+}
+
+function sectionHead(title, calc, note) {
+  const nodes = [el("div", { className: "pa-section-head" },
+    el("span"), el("h3", { textContent: title }), el("span", { className: "pa-calc", textContent: calc || "" }))];
+  if (note) nodes.push(el("p", { className: "pa-note", textContent: note }));
+  return nodes;
+}
+
+/** The paper as it will be laid out: header from the form, sections from the breakdown, ghost lines for questions. */
+function paperOutline() {
+  const entry = classEntry();
+  const subject = subjectInfo();
+  const sem = currentSemester();
+  const scope = checked("scope");
+  const topic = scope === "syllabus"
+    ? (sem ? `${sem.label_bn}ের সম্পূর্ণ পাঠ্যক্রম` : "সম্পূর্ণ পাঠ্যক্রম")
+    : $("topic").value.trim();
+  const nodes = paperHead({
+    board: entry ? BOARD_NAMES[entry.board] : "পর্ষদ",
+    school: $("school").value.trim(),
+    exam: $("exam").value.trim(),
+    title: entry
+      ? `${CLASS_NAMES[entry.class_level]} শ্রেণি${sem ? `, ${sem.label_bn}` : ""} — ${subject ? subject.bn : "বিষয়"}`
+      : "শ্রেণি — বিষয়",
+    topic: topic ? `বিষয়বস্তু: ${topic}` : "",
+    minutes: entry && subject ? minutes() : null,
+    marks: entry && subject ? fullMarks() : null,
+  });
+  if (!entry || !subject || !scheme.sections.length) {
+    nodes.push(el("p", { className: "pa-empty", textContent: "বাঁ দিকে শ্রেণি আর বিষয় বেছে নিলে এখানে প্রশ্নপত্রের কাঠামো দেখা যাবে।" }));
+    return nodes;
+  }
+  let longNumber = scheme.sections.filter((s) => s.kind !== "long").length + 1;
+  scheme.sections.forEach((s, i) => {
+    const total = s.count + s.extra;
+    nodes.push(...sectionHead(`বিভাগ - ${SECTION_LETTERS[i]}`,
+      `${bn(s.marks_each)} × ${bn(s.count)} = ${bn(s.marks_each * s.count)}`,
+      s.extra ? `যে-কোনো ${bn(s.count)}টি প্রশ্নের উত্তর দাও।` : null));
+    const wholeNumbers = s.kind === "long" && i === scheme.sections.length - 1 && scheme.sections.length > 1;
+    for (let q = 1; q <= total; q++) {
+      const number = wholeNumbers ? `${bn(longNumber++)}.` : `${bn(i + 1)}.${bn(q)}`;
+      nodes.push(ghostQuestion(number, s, i * 31 + q));
+      if (q <= s.or_questions) {
+        nodes.push(el("p", { className: "pa-or", textContent: "অথবা" }), ghostQuestion("", s, i * 31 + q + 17));
+      }
+    }
+  });
+  return nodes;
+}
+
+function ghostQuestion(number, s, seed) {
+  // Deterministic "random" line lengths so the sheet doesn't jump around as you edit.
+  const width = (k) => 55 + ((seed * 37 + k * 23) % 40);
+  const lines = s.kind === "long" ? 3 : s.kind === "short" ? 2 : 1;
+  const body = el("div", { className: "pa-body" },
+    ...Array.from({ length: lines }, (_, k) => el("span", { className: "ghost", style: `width:${k === lines - 1 ? width(k) : 96}%` })));
+  if (s.kind === "mcq") {
+    body.append(el("div", { className: "pa-options ghost-options" },
+      ...["ক", "খ", "গ", "ঘ"].map((o) => el("span", { textContent: `(${o})` }, el("span", { className: "ghost ghost-opt" })))));
+  }
+  return el("div", { className: "pa-q" },
+    el("span", { className: "pa-n", textContent: number }), body,
+    el("span", { className: "pa-m", textContent: bn(s.marks_each) }));
+}
+
+/** The finished paper with its real questions. */
+function paperFromResult(p) {
+  const isBn = p.language === "bn";
+  const num = (x) => (isBn ? bn(x) : String(x));
+  const OPT = isBn ? ["ক", "খ", "গ", "ঘ"] : ["a", "b", "c", "d"];
+  const nodes = paperHead({
+    board: BOARD_NAMES[p.board] || p.board,
+    school: p.school_name, exam: p.exam_name,
+    title: `${CLASS_NAMES[p.class_level]} শ্রেণি${p.semester ? `, ${SEMESTER_NAMES[p.semester]} সেমিস্টার` : ""} — ${p.subject}`,
+    topic: `বিষয়বস্তু: ${p.topic}`,
+    minutes: p.duration_minutes, marks: p.full_marks,
+  });
+  if (p.general_instructions?.length) {
+    nodes.push(el("ul", { className: "pa-instructions" }, ...p.general_instructions.map((x) => el("li", { textContent: x }))));
+  }
+  for (const s of p.sections) {
+    const marks = [...new Set(s.questions.map((q) => q.marks))];
+    const counted = s.attempt || s.questions.length;
+    nodes.push(...sectionHead(s.title,
+      marks.length === 1 ? `${num(marks[0])} × ${num(counted)} = ${num(marks[0] * counted)}` : "",
+      [s.attempt ? (isBn ? `যে-কোনো ${bn(s.attempt)}টি প্রশ্নের উত্তর দাও।` : `Answer any ${s.attempt}.`) : "", s.instructions || ""]
+        .filter(Boolean).join(" ")));
+    for (const q of s.questions) {
+      nodes.push(realQuestion(q, /^\d+$/.test(q.number) ? `${num(q.number)}.` : num(q.number), num, OPT));
+      if (q.or_question) {
+        nodes.push(el("p", { className: "pa-or", textContent: isBn ? "অথবা" : "OR" }), realQuestion(q.or_question, "", num, OPT));
+      }
+    }
+  }
+  return nodes;
+}
+
+function realQuestion(q, number, num, OPT) {
+  const body = el("div", { className: "pa-body" }, el("p", { className: "pa-text", textContent: q.text }));
+  if (q.math) body.append(el("p", { className: "pa-math", textContent: q.math }));
+  if (q.options) {
+    body.append(el("div", { className: "pa-options" },
+      ...q.options.map((o, i) => el("span", { textContent: `(${OPT[i]}) ${o}` }))));
+  }
+  return el("div", { className: "pa-q" },
+    el("span", { className: "pa-n", textContent: number }), body,
+    el("span", { className: "pa-m", textContent: num(q.marks) }));
+}
+
+for (const id of ["school", "exam"]) $(id).addEventListener("input", renderPaperPreview);
 
 // ---------- boot ----------
 
