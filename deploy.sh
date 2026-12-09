@@ -108,6 +108,22 @@ chmod 600 "$ENV_FILE"
 
 # ---------- 4. build ----------
 
+# Small VPSs (512 MB-1 GB RAM, no swap) run out of memory while pip installs packages during the build
+# ("Killed", exit code 137). Add a 2 GB swap file once; it stays across reboots and costs only disk space.
+mem_mb=$(awk '/^MemTotal/ {print int($2 / 1024)}' /proc/meminfo)
+swap_mb=$(awk '/^SwapTotal/ {print int($2 / 1024)}' /proc/meminfo)
+if (( mem_mb < 2000 && swap_mb < 1000 )); then
+  say "This server has ${mem_mb} MB RAM and no swap: adding a 2 GB swap file so the build doesn't run out of memory"
+  if [[ ! -f /swapfile ]]; then
+    fallocate -l 2G /swapfile 2>/dev/null || dd if=/dev/zero of=/swapfile bs=1M count=2048 status=none
+    chmod 600 /swapfile
+    mkswap /swapfile >/dev/null
+  fi
+  swapon /swapfile 2>/dev/null || true
+  grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  awk '/^SwapTotal/ {printf "Swap now: %d MB\n", $2 / 1024}' /proc/meminfo
+fi
+
 say "Building the image (first build takes a few minutes)"
 docker build -t "$APP:latest" "$DIR"
 

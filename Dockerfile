@@ -41,7 +41,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+# Lean install for small servers: no cache, no progress bar. (deploy.sh adds swap on low-memory servers too.)
+RUN pip install --no-cache-dir --progress-bar off -r requirements.txt
 
 COPY app ./app
 COPY templates ./templates
