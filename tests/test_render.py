@@ -45,3 +45,20 @@ def test_missing_binary_raises(tmp_path):
 
     with pytest.raises(RenderError, match="not found"):
         render_paper(load("sample_paper_en.json"), tmp_path, settings=Settings(typst_bin="no-such-typst"))
+
+
+@pytest.mark.parametrize(("font", "embedded", "absent"), [
+    ("sans", b"NotoSansBengali", b"NotoSerifBengali"),
+    ("serif", b"NotoSerifBengali", b"NotoSansBengali"),
+])
+def test_paper_font_choice_is_embedded(tmp_path, font, embedded, absent):
+    paper = load("sample_paper_bn.json").model_copy(update={"font": font})
+    pdf = render_paper(paper, tmp_path, modes=("paper",))["paper"].read_bytes()
+    assert embedded in pdf and absent not in pdf
+
+
+def test_default_font_follows_language(tmp_path):
+    bn = render_paper(load("sample_paper_bn.json"), tmp_path / "bn", modes=("paper",))["paper"].read_bytes()
+    assert b"NotoSansBengali" in bn
+    en = render_paper(load("sample_paper_en.json"), tmp_path / "en", modes=("paper",))["paper"].read_bytes()
+    assert b"LibertinusSerif" in en

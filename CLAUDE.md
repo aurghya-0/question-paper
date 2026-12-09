@@ -8,8 +8,8 @@ by the server. Full design and status: [plan.md](plan.md).
 - Python 3.12+, FastAPI, Uvicorn, Pydantic v2, pydantic-settings
 - `anthropic` SDK, Claude Sonnet (`claude-sonnet-5-5`) — the only LLM provider
 - `typst` CLI 0.15.x, called via subprocess
-- Fonts shipped in `fonts/` (OFL): Noto Sans Bengali + Noto Sans for Bengali papers; Libertinus Serif (built into
-  typst) for English papers. No system fonts needed.
+- Fonts shipped in `fonts/` (OFL): Noto Sans Bengali, Noto Serif Bengali, Noto Sans; Libertinus Serif is built into
+  typst. No system fonts needed. `/fonts` is served too, so the form and preview use the same files.
 
 ## Commands
 ```powershell
@@ -140,8 +140,8 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
   (`boards.ENGLISH_LANGUAGE_SUBJECTS`) default to `en`. The template prints Bengali numerals, ক/খ/গ/ঘ options and
   "অথবা" for `bn` papers. Prompts must ask for natural textbook Bengali with WB textbook terms (e.g. উষ্ণতা, not
   তাপমাত্রা), not translated English.
-- Fonts: Bengali papers use Noto Sans Bengali, then Noto Sans for Latin text (both in `fonts/`). After any
-  template change, run `python scripts/render_fixture.py` and look at the `bn` PDF, not just the tests.
+- Paper font: `font` = "sans" (Noto Sans Bengali + Noto Sans) or "serif" (Noto Serif Bengali + Libertinus Serif),
+  chosen in step ৪; null = sans for Bengali papers, serif for English ones. After any template change, run `python scripts/render_fixture.py` and look at the `bn` PDF, not just the tests.
 - Unicode super/subscripts (10⁻²³, CO₂) are rewritten to `super`/`sub` by show rules in the template, because
   some fonts (Nirmala UI) lack ⁻ and ⁰. Keep the prompt telling the model to use Unicode notation in plain text.
 - Typst gotchas hit so far: `or` is a keyword (can't be a dict key); call a function stored in a dict as `(L.f)(x)`.

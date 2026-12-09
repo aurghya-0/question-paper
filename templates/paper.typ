@@ -82,12 +82,14 @@
   margin: (x: 1.8cm, top: 1.6cm, bottom: 1.8cm),
   footer: context align(center, text(9pt, num(counter(page).get().first()))),
 )
-// Bengali papers: Noto Sans Bengali, with Noto Sans for the Latin letters/digits inside Bengali text (both shipped
-// in fonts/, so every server renders the same). English papers: Libertinus Serif (built into typst).
-
-#let bengali-fonts = ("Noto Sans Bengali", "Noto Sans")
+// Typeface: "sans" = Noto Sans Bengali (+ Noto Sans for Latin), "serif" = Noto Serif Bengali (+ Libertinus
+// Serif, built into typst). Default: sans for Bengali papers, serif for English ones.
+#let font-choice = p.at("font", default: none)
+#let serif = if font-choice == none { not is-bn } else { font-choice == "serif" }
+#let bengali-font = if serif { "Noto Serif Bengali" } else { "Noto Sans Bengali" }
+#let latin-font = if serif { "Libertinus Serif" } else { "Noto Sans" }
 #set text(
-  font: if is-bn { bengali-fonts + ("Libertinus Serif",) } else { ("Libertinus Serif",) + bengali-fonts },
+  font: if is-bn { (bengali-font, latin-font) } else { (latin-font, bengali-font) },
   size: 11.5pt,
   lang: p.language,
 )

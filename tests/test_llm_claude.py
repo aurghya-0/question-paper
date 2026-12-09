@@ -170,3 +170,11 @@ def test_usage_is_summed_over_repair_turns_and_priced():
     # 2000 input × $2/M + 6000 output × $10/M = $0.064
     assert cost["usd"] == pytest.approx(0.064)
     assert cost["inr"] == pytest.approx(6.4)
+
+
+def test_font_choice_reaches_the_paper():
+    gen, _ = generator(message(FIXTURE))
+    req = GenerateRequest(class_level=10, subject="physical_science", topic="গ্যাস", font="serif")
+    assert run(gen, req).font == "serif"
+    gen, _ = generator(message(FIXTURE))
+    assert run(gen, REQUEST).font is None   # no choice: the template picks by language

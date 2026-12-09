@@ -18,6 +18,7 @@ Claude for the questions, checks them, and returns a print-ready **question pape
 - **WB board layout.** Groups ক–ঘ: MCQs, very short answers ("answer any N"), short answers and long
   answers or numericals. Marks always add up exactly.
 - **Chapter-wise or full-syllabus papers**, from 10 to 100 marks, with an answer key.
+- **Two paper fonts:** Noto Sans Bengali (clean) or Noto Serif Bengali (textbook look), both shipped with the app.
 - **Editable marks breakdown.** The form shows the paper's sections like a marks column (বিভাগ - ক … ১ × ৭ = ৭);
   teachers can change question types, marks, counts, "answer any N" and অথবা choices, with a live total.
 - **WBCHSE semester papers** for Classes 11–12: Semesters I and III as all-MCQ (OMR) papers, Semesters II and IV

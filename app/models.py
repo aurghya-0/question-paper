@@ -109,6 +109,9 @@ class Paper(BaseModel):
     exam_name: str | None = Field(default=None, description='e.g. "প্রথম পর্যায়ক্রমিক মূল্যায়ন"')
     school_name: str | None = None
     semester: int | None = Field(default=None, description="WBCHSE semester 1-4 (Classes 11-12 only), else null")
+    font: Literal["sans", "serif"] | None = Field(
+        default=None, description="Paper typeface; null = sans for Bengali papers, serif for English ones"
+    )
     general_instructions: list[str] = Field(default_factory=list)
     sections: list[Section] = Field(min_length=1)
 
@@ -168,6 +171,9 @@ class GenerateRequest(BaseModel):
         "this class/semester (GET /api/blueprint).",
     )
     include_answer_key: bool = True
+    font: Literal["sans", "serif"] | None = Field(
+        default=None, description="'sans' = Noto Sans Bengali, 'serif' = Noto Serif Bengali; null = by language"
+    )
 
     @model_validator(mode="after")
     def _check_subject(self) -> "GenerateRequest":

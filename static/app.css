@@ -1,5 +1,11 @@
 /* Answer-script look: plain paper, a soft red margin line, ballpoint-blue ink for anything the teacher chooses. */
 
+/* The paper's typefaces, served from fonts/ (OFL), same files as the PDF uses. */
+@font-face { font-family: "Noto Sans Bengali"; src: url("/fonts/NotoSansBengali-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Noto Sans Bengali"; src: url("/fonts/NotoSansBengali-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Noto Serif Bengali"; src: url("/fonts/NotoSerifBengali-Regular.ttf") format("truetype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Noto Serif Bengali"; src: url("/fonts/NotoSerifBengali-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
+
 :root {
   --paper: #FCFCFA;
   --rule: #D9E4F0;
@@ -913,6 +919,17 @@ a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .
 
 @media (min-width: 64rem) and (prefers-reduced-motion: reduce) {
   .writing .ghost { animation: none; background: #D3DBE8; }
+}
+
+/* ---------- paper font choice ---------- */
+
+.font-choices .chip span { flex-direction: column; align-items: flex-start; line-height: 1.25; padding: .375rem .875rem; }
+.font-sample small { font-family: var(--sans); font-size: .8125rem; font-weight: 400; color: var(--pencil); }
+.font-sans { font-family: "Noto Sans Bengali", var(--sans); }
+.font-serif { font-family: "Noto Serif Bengali", var(--serif); }
+
+@media (min-width: 64rem) {
+  .paper-a4.serif { font-family: "Noto Serif Bengali", "Libertinus Serif", Georgia, serif; }
 }
 
 [hidden] { display: none !important; }

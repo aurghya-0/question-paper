@@ -50,6 +50,8 @@ app.include_router(accounts.router)
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+# The shipped OFL fonts, so the form and the desktop preview show the same typefaces as the PDF.
+app.mount("/fonts", StaticFiles(directory=STATIC_DIR.parent / "fonts"), name="fonts")
 
 
 @app.get("/", include_in_schema=False)

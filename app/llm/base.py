@@ -101,6 +101,7 @@ class QuestionGenerator(ABC):
             subject=boards.subject_name(req.subject, req.class_level, language),
             topic=req.topic or boards.full_syllabus_label(language, req.semester),
             semester=req.semester,
+            font=req.font,
             language=language,
             full_marks=req.full_marks,
             duration_minutes=req.duration_minutes,

@@ -400,6 +400,7 @@ function updateOptionalNote() {
   const bits = [$("school").value.trim(), $("exam").value.trim()].filter(Boolean);
   if (checked("language") === "en") bits.push("English");
   if (!$("key").checked) bits.push("উত্তরসংকেত ছাড়া");
+  if (checked("font") === "serif") bits.push("সেরিফ ফন্ট");
   $("optional-note").textContent = bits.length ? bits.join(", ") : "বিদ্যালয়, পরীক্ষার নাম, ভাষা";
 }
 
@@ -416,6 +417,7 @@ function restore() {
   const s = subjectInfo();
   if (s) check("language", s.default_language);
   check("scope", saved.scope || "topic");
+  check("font", saved.font || (s?.default_language === "en" ? "serif" : "sans"));
   applyScope();
   applyExam();
   updateOptionalNote();
@@ -428,6 +430,7 @@ document.addEventListener("change", (e) => {
   if (t.name === "subject") {
     const s = subjectInfo();
     if (s) check("language", s.default_language);
+    if (s && !saved.font) check("font", s.default_language === "en" ? "serif" : "sans");
     remember({ subject: t.value });
     applyExam();
   }
@@ -441,7 +444,8 @@ document.addEventListener("change", (e) => {
   if (t.id === "duration") { remember({ duration: t.value }); updateSummary(); }
   if (t.id === "school") remember({ school: t.value.trim() });
   if (t.id === "exam") remember({ exam: t.value.trim() });
-  if (["school", "exam", "key"].includes(t.id) || t.name === "language") updateOptionalNote();
+  if (t.name === "font") { remember({ font: t.value }); renderPaperPreview(); }
+  if (["school", "exam", "key"].includes(t.id) || t.name === "language" || t.name === "font") updateOptionalNote();
   hideError();
 });
 
@@ -486,6 +490,7 @@ function buildRequest() {
     exam_name: $("exam").value.trim() || null,
     notes: $("notes").value.trim() || null,
     include_answer_key: $("key").checked,
+    font: checked("font"),
   };
 }
 
@@ -1033,6 +1038,8 @@ function renderPaperPreview() {
   const finished = formView === "result" && shownPaper;
   sheet.classList.toggle("writing", formView === "working");
   sheet.classList.toggle("outline", !finished);
+  const font = finished ? (shownPaper.font || (shownPaper.language === "en" ? "serif" : "sans")) : checked("font");
+  sheet.classList.toggle("serif", font === "serif");
   // The outline is a visual sketch; only the finished paper is real content for screen readers.
   if (finished) sheet.removeAttribute("aria-hidden"); else sheet.setAttribute("aria-hidden", "true");
   $("paper-pane-note").textContent = finished
