@@ -1,0 +1,86 @@
+# CLAUDE.md
+
+Question paper generator for West Bengal boards: **WBBSE** (Class 5–10) and **WBCHSE** (Class 11–12), for
+Bengali-medium schools. Topic in → Claude generates a structured paper → Typst template → PDF compiled and served
+by the server. Full design and status: [plan.md](plan.md).
+
+## Stack
+- Python 3.12+, FastAPI, Uvicorn, Pydantic v2, pydantic-settings
+- `anthropic` SDK, Claude Sonnet (`claude-sonnet-5-5`) — the only LLM provider
+- `typst` CLI 0.15.x, called via subprocess
+- Fonts: Noto Serif Bengali (Docker: Debian `fonts-noto-core`), Nirmala UI fallback on Windows
+
+## Commands
+```powershell
+python -m venv .venv; .\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+uvicorn app.main:app --reload
+pytest
+python scripts/render_fixture.py   # renders both fixtures to output/preview/<name>/{paper,key}.pdf
+python scripts/generate.py 10 physical_science "গ্যাসের আচরণ" --marks 40   # real Claude call (costs money)
+python scripts/generate.py 10 physical_science --syllabus --marks 90 --minutes 195   # full-syllabus paper
+docker build -t question-paper .   # then: docker run -p 8000:8000 --env-file .env -v qp-output:/app/output question-paper
+```
+`requirements.txt` is runtime only (used by the Dockerfile); tests need `requirements-dev.txt`.
+
+## Architecture rules (do not break these)
+1. **The LLM never writes Typst.** It returns JSON matching `app/models.py::Paper`. `templates/paper.typ`
+   reads `paper.json` via `json(...)`. Any formatting change goes in the template, not the prompt.
+2. **One template** (`templates/paper.typ`). Question paper vs answer key is `--input mode=paper|key`, not a second file.
+3. **Generation flow lives in `app/llm/base.py`** (prompt → JSON → validate → fit → one repair). `claude.py` only
+   implements `_complete`. Prompts are in `app/prompts.py`.
+4. **Validate before rendering.** Pydantic checks structure *and* content (marks add up, 4 distinct MCQ options,
+   MCQ answer is one of the options, no empty/"..." placeholder text). Never compile an unvalidated paper.
+5. **Marks arithmetic is the server's job.** `boards.blueprint()` computes exact per-section counts that always sum
+   to full marks; the prompt quotes them. A valid paper is kept as written; a failing one is first fitted to the
+   blueprint (`_fit_to_blueprint`: marks per question, `attempt`, surplus questions), then re-checked, then repaired.
+6. **Header facts come from the request**, never from the model (board, class, subject, marks, time, school, exam).
+7. **Job isolation.** Each request gets `output/<uuid4>/`; typst runs with `--root` set to that dir and a timeout.
+   Never build paths from user input other than the server-generated job id.
+8. **Board rules are data** in `app/boards.py` (class ranges, subjects, blueprint). WBBSE = 5–10,
+   WBCHSE = 11–12; reject mismatches at request validation.
+9. **Two scopes.** `scope="topic"` needs a topic; `scope="syllabus"` covers the whole class syllabus (topic is
+   dropped, header shows "সম্পূর্ণ পাঠ্যক্রম"). There is no syllabus data in the repo: Claude uses its own knowledge
+   of the current WB syllabus, so a teacher should check chapter coverage.
+10. **Rate limits guard API spend** (`app/ratelimit.py`): per-IP per hour, a daily total (IST), and max concurrent
+   generations; 429 + `Retry-After` with a Bengali message. State is in memory, so run **one** uvicorn worker, and
+   behind a proxy set `FORWARDED_ALLOW_IPS` so the real client IP is used.
+
+## Claude specifics
+- Model from `CLAUDE_MODEL` (default `claude-sonnet-5-5`), effort from `CLAUDE_EFFORT` (default `medium`).
+- Structured outputs via `output_config.format` with `transform_schema(Paper)`; streaming (`beta.messages.stream`).
+- Don't set `temperature`/`top_p`, don't use assistant prefill, don't send `thinking: {type: "disabled"}` (all 400
+  on this model). Check `stop_reason` for `refusal` / `max_tokens` before reading content.
+- Server-side refusal fallback on (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`).
+- System prompt is cached; keep it static (no dates or per-request text in it).
+- On a repair turn, echo the assistant `content` back unchanged (thinking blocks included).
+- Tests use a fake client — never call the paid API from `pytest`.
+- Sarvam AI was tried and dropped (Dec 2026): it ignored mark totals and returned "..." placeholders.
+
+## Config (`.env`, see `.env.example`)
+`ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `RATE_LIMIT_PER_IP_PER_HOUR`, `DAILY_PAPER_LIMIT`,
+`MAX_CONCURRENT_GENERATIONS`, `TYPST_BIN`, `OUTPUT_DIR`, `JOB_TTL_HOURS`, `TYPST_TIMEOUT_SECONDS`. Never commit `.env`; never expose keys to the frontend.
+
+## Frontend (`static/`: index.html, app.css, app.js — no build step)
+- Mobile first, Bengali UI (polite আপনি forms). Served at `/` by FastAPI; data from `/api/meta`, `POST /api/papers`.
+- Look: WB answer script — ruled paper, red double margin line, step numbers ১–৪ in the margin, and chosen options
+  circled in ballpoint blue (`--ink`). The circle is the one bold element; keep everything else quiet.
+- Fonts from Google Fonts: Tiro Bangla (headings), Anek Bangla (UI). Keep touch targets ≥ 44px, visible
+  focus, `prefers-reduced-motion` respected. Only motion: the ink line while a paper is being written.
+- Class, subject, marks, time, school and exam names are remembered in `localStorage`.
+
+## Conventions
+- Type hints everywhere; async route handlers; the generator is async.
+- Question text is plain text. Math goes in the separate `math` field (Typst math syntax).
+- **Target users are Bengali-medium schools.** `language` defaults to `bn`; only English-language subjects
+  (`boards.ENGLISH_LANGUAGE_SUBJECTS`) default to `en`. The template prints Bengali numerals, ক/খ/গ/ঘ options and
+  "অথবা" for `bn` papers. Prompts must ask for natural textbook Bengali with WB textbook terms (e.g. উষ্ণতা, not
+  তাপমাত্রা), not translated English.
+- Fonts: Bengali papers use the Bengali font first (Noto Serif Bengali → Nirmala UI fallback on Windows). After any
+  template change, run `python scripts/render_fixture.py` and look at the `bn` PDF, not just the tests.
+- Unicode super/subscripts (10⁻²³, CO₂) are rewritten to `super`/`sub` by show rules in the template, because
+  Nirmala UI lacks ⁻ and ⁰. Keep the prompt telling the model to use Unicode notation in plain text.
+- Typst gotchas hit so far: `or` is a keyword (can't be a dict key); call a function stored in a dict as `(L.f)(x)`.
+- When changing `Paper`/`Question` fields, update in the same change: `models.py`, `paper.typ`,
+  `tests/fixtures/*.json`, and the prompt.
+- Keep `tests/test_render.py` green: the fixtures must always compile to a non-empty PDF.

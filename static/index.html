@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FBFCFE">
+  <title>প্রশ্নপত্র তৈরি</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wdth,wght@75..125,400..700&family=Tiro+Bangla&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+  <main class="sheet">
+    <header class="masthead">
+      <h1>প্রশ্নপত্র তৈরি</h1>
+      <p class="lede">শ্রেণি, বিষয় আর অধ্যায় বেছে নিন। ছাপার উপযোগী প্রশ্নপত্র আর উত্তরসংকেত PDF হিসেবে পাবেন।</p>
+    </header>
+
+    <form id="form" novalidate>
+      <fieldset class="step">
+        <legend><span class="num" aria-hidden="true">১</span>শ্রেণি</legend>
+        <div class="choices choices-class" id="classes"></div>
+        <p class="hint" id="board-name">পর্ষদ শ্রেণি অনুযায়ী ঠিক হবে।</p>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend><span class="num" aria-hidden="true">২</span>বিষয়</legend>
+        <div class="choices" id="subjects"><p class="hint">আগে শ্রেণি বেছে নিন।</p></div>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend><span class="num" aria-hidden="true">৩</span>প্রশ্ন কোন অংশ থেকে</legend>
+        <div class="choices">
+          <label class="chip"><input type="radio" name="scope" value="topic" checked><span>নির্দিষ্ট অধ্যায়</span></label>
+          <label class="chip"><input type="radio" name="scope" value="syllabus"><span>সম্পূর্ণ পাঠ্যক্রম</span></label>
+        </div>
+        <div class="topic-box" id="topic-box">
+          <label class="visually-hidden" for="topic">অধ্যায়ের নাম</label>
+          <textarea id="topic" name="topic" rows="2" maxlength="300" placeholder="যেমন: গ্যাসের আচরণ" autocomplete="off"></textarea>
+          <p class="hint">একাধিক অধ্যায় হলে কমা দিয়ে লিখুন।</p>
+        </div>
+        <p class="hint" id="syllabus-hint" hidden>পুরো বছরের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে, বার্ষিক বা টেস্ট পরীক্ষার মতো।</p>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend><span class="num" aria-hidden="true">৪</span>পূর্ণমান ও সময়</legend>
+        <div class="choices" id="marks"></div>
+        <label class="inline-field">
+          <span>সময়</span>
+          <select id="duration" name="duration"></select>
+        </label>
+      </fieldset>
+
+      <details class="more">
+        <summary>আরও বিকল্প</summary>
+        <div class="more-body">
+          <label class="field">
+            <span>বিদ্যালয়ের নাম</span>
+            <input id="school" name="school" type="text" maxlength="120" placeholder="প্রশ্নপত্রের মাথায় ছাপা হবে" autocomplete="organization">
+          </label>
+          <label class="field">
+            <span>পরীক্ষার নাম</span>
+            <input id="exam" name="exam" type="text" maxlength="120" placeholder="যেমন: প্রথম পর্যায়ক্রমিক মূল্যায়ন">
+          </label>
+          <label class="field">
+            <span>বিশেষ নির্দেশ</span>
+            <textarea id="notes" name="notes" rows="2" maxlength="500" placeholder="যেমন: গাণিতিক প্রশ্ন বেশি দিন"></textarea>
+          </label>
+          <fieldset class="field">
+            <legend>প্রশ্নপত্রের ভাষা</legend>
+            <div class="choices">
+              <label class="chip"><input type="radio" name="language" value="bn" checked><span>বাংলা</span></label>
+              <label class="chip"><input type="radio" name="language" value="en"><span lang="en">English</span></label>
+            </div>
+          </fieldset>
+          <label class="check">
+            <input id="key" type="checkbox" checked>
+            <span>উত্তরসংকেতও তৈরি করুন</span>
+          </label>
+        </div>
+      </details>
+
+      <div class="error" id="error" role="alert" hidden></div>
+
+      <div class="submit-bar">
+        <button type="submit" class="btn btn-ink" id="submit">প্রশ্নপত্র তৈরি করুন</button>
+      </div>
+    </form>
+
+    <section class="working" id="working" hidden aria-live="polite">
+      <h2>প্রশ্নপত্র লেখা হচ্ছে…</h2>
+      <div class="ink-line" aria-hidden="true"></div>
+      <p class="hint"><span id="elapsed">০</span> সেকেন্ড হয়েছে। সাধারণত <span id="estimate">এক মিনিটের মতো</span> লাগে, পাতাটি খোলা রাখুন।</p>
+    </section>
+
+    <section class="result" id="result" hidden tabindex="-1">
+      <h2>প্রশ্নপত্র তৈরি হয়েছে</h2>
+      <p class="result-meta" id="result-meta"></p>
+      <p class="result-cost" id="result-cost" hidden></p>
+      <div class="downloads">
+        <a class="btn btn-ink" id="dl-paper" href="#" download>প্রশ্নপত্র ডাউনলোড করুন</a>
+        <a class="btn btn-line" id="dl-key" href="#" download>উত্তরসংকেত ডাউনলোড করুন</a>
+      </div>
+      <details class="preview">
+        <summary>প্রশ্নগুলি এখানেই দেখে নিন</summary>
+        <div id="preview"></div>
+      </details>
+      <button type="button" class="btn btn-quiet" id="again">আরেকটি প্রশ্নপত্র তৈরি করুন</button>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

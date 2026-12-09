@@ -1,0 +1,343 @@
+"use strict";
+
+// ---------- helpers ----------
+
+const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
+const bn = (x) => String(x).replace(/[0-9]/g, (d) => BN_DIGITS[d]);
+const $ = (id) => document.getElementById(id);
+
+const BOARD_NAMES = {
+  WBBSE: "পশ্চিমবঙ্গ মধ্যশিক্ষা পর্ষদ",
+  WBCHSE: "পশ্চিমবঙ্গ উচ্চ মাধ্যমিক শিক্ষা সংসদ",
+};
+const CLASS_NAMES = {
+  5: "পঞ্চম", 6: "ষষ্ঠ", 7: "সপ্তম", 8: "অষ্টম", 9: "নবম", 10: "দশম", 11: "একাদশ", 12: "দ্বাদশ",
+};
+const MARKS = [20, 25, 40, 50, 70, 90, 100];
+const DURATIONS = [30, 45, 60, 90, 120, 150, 180, 195];
+
+function durationLabel(min) {
+  const h = Math.floor(min / 60), m = min % 60;
+  return [h && `${bn(h)} ঘণ্টা`, m && `${bn(m)} মিনিট`].filter(Boolean).join(" ");
+}
+
+function defaultDuration(marks) {
+  if (marks <= 20) return 45;
+  if (marks <= 25) return 60;
+  if (marks <= 40) return 90;
+  if (marks <= 50) return 120;
+  if (marks <= 70) return 150;
+  return 195; // WB board papers: 3 h 15 min for 90-100 marks
+}
+
+function chip(name, value, label, { lang } = {}) {
+  const l = document.createElement("label");
+  l.className = "chip";
+  const input = document.createElement("input");
+  input.type = "radio";
+  input.name = name;
+  input.value = value;
+  const span = document.createElement("span");
+  span.textContent = label;
+  if (lang) span.lang = lang;
+  l.append(input, span);
+  return l;
+}
+
+const checked = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value ?? null;
+const check = (name, value) => {
+  const el = document.querySelector(`input[name="${name}"][value="${value}"]`);
+  if (el) el.checked = true;
+  return !!el;
+};
+
+// ---------- remembered choices (per device) ----------
+
+const STORE = "qp-form-v1";
+const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
+function remember(patch) {
+  Object.assign(saved, patch);
+  try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* private mode */ }
+}
+
+// ---------- form setup ----------
+
+let meta = null;
+
+function renderClasses() {
+  const box = $("classes");
+  box.replaceChildren(...meta.classes.map((c) => chip("class", c.class_level, bn(c.class_level))));
+}
+
+function renderSubjects(keepSelection) {
+  const cls = Number(checked("class"));
+  const entry = meta.classes.find((c) => c.class_level === cls);
+  const box = $("subjects");
+  if (!entry) return;
+  const previous = keepSelection ? checked("subject") : null;
+  box.replaceChildren(...entry.subjects.map((s) => chip("subject", s.key, s.bn)));
+  if (previous) check("subject", previous);
+  $("board-name").textContent = `${CLASS_NAMES[cls]} শ্রেণি, ${BOARD_NAMES[entry.board]}`;
+}
+
+function subjectInfo() {
+  const cls = Number(checked("class"));
+  const entry = meta?.classes.find((c) => c.class_level === cls);
+  return entry?.subjects.find((s) => s.key === checked("subject"));
+}
+
+function renderMarks() {
+  $("marks").replaceChildren(...MARKS.map((m) => chip("marks", m, bn(m))));
+  $("duration").replaceChildren(...DURATIONS.map((d) => new Option(durationLabel(d), d)));
+}
+
+function restore() {
+  if (saved.class && check("class", saved.class)) renderSubjects(false);
+  if (saved.subject) check("subject", saved.subject);
+  check("marks", saved.marks || 40);
+  $("duration").value = saved.duration || defaultDuration(Number(checked("marks")));
+  if (saved.school) $("school").value = saved.school;
+  if (saved.exam) $("exam").value = saved.exam;
+  const s = subjectInfo();
+  if (s) check("language", s.default_language);
+  check("scope", saved.scope || "topic");
+  applyScope();
+}
+
+function applyScope() {
+  const full = checked("scope") === "syllabus";
+  $("topic-box").hidden = full;
+  $("syllabus-hint").hidden = !full;
+}
+
+document.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.name === "class") { renderSubjects(true); remember({ class: t.value }); }
+  if (t.name === "subject") {
+    const s = subjectInfo();
+    if (s) check("language", s.default_language);
+    remember({ subject: t.value });
+  }
+  if (t.name === "marks") {
+    $("duration").value = defaultDuration(Number(t.value));
+    remember({ marks: t.value, duration: $("duration").value });
+  }
+  if (t.name === "scope") { applyScope(); remember({ scope: t.value }); }
+  if (t.id === "duration") remember({ duration: t.value });
+  if (t.id === "school") remember({ school: t.value.trim() });
+  if (t.id === "exam") remember({ exam: t.value.trim() });
+  hideError();
+});
+
+// ---------- errors ----------
+
+function showError(message, detail) {
+  const box = $("error");
+  const p = document.createElement("p");
+  p.textContent = message;
+  box.replaceChildren(p);
+  if (detail) {
+    const d = document.createElement("p");
+    d.className = "detail";
+    d.lang = "en";
+    d.textContent = detail;
+    box.append(d);
+  }
+  box.hidden = false;
+  box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
+
+function hideError() { $("error").hidden = true; }
+
+// ---------- submit ----------
+
+function buildRequest() {
+  const missing = [];
+  if (!checked("class")) missing.push("শ্রেণি বেছে নিন।");
+  if (!checked("subject")) missing.push("বিষয় বেছে নিন।");
+  const scope = checked("scope");
+  const topic = $("topic").value.trim();
+  if (scope === "topic" && topic.length < 2) missing.push("অধ্যায়ের নাম লিখুন, অথবা সম্পূর্ণ পাঠ্যক্রম বেছে নিন।");
+  if (missing.length) {
+    showError(missing.join(" "));
+    return null;
+  }
+  return {
+    class_level: Number(checked("class")),
+    subject: checked("subject"),
+    scope,
+    topic: scope === "topic" ? topic : null,
+    full_marks: Number(checked("marks")),
+    duration_minutes: Number($("duration").value),
+    language: checked("language"),
+    school_name: $("school").value.trim() || null,
+    exam_name: $("exam").value.trim() || null,
+    notes: $("notes").value.trim() || null,
+    include_answer_key: $("key").checked,
+  };
+}
+
+let timer = null;
+
+function setWorking(on) {
+  $("form").hidden = on;
+  document.querySelector(".lede").hidden = on;
+  $("working").hidden = !on;
+  $("submit").disabled = on;
+  clearInterval(timer);
+  if (on) {
+    const start = Date.now();
+    $("elapsed").textContent = bn(0);
+    const marks = Number(checked("marks"));
+    $("estimate").textContent = marks > 50 ? "দুই-তিন মিনিট" : "এক মিনিটের মতো";
+    timer = setInterval(() => { $("elapsed").textContent = bn(Math.round((Date.now() - start) / 1000)); }, 1000);
+    window.scrollTo({ top: 0 });
+  }
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  hideError();
+  const body = buildRequest();
+  if (!body) return;
+
+  setWorking(true);
+  let res, data;
+  try {
+    res = await fetch("/api/papers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    data = await res.json().catch(() => null);
+  } catch {
+    setWorking(false);
+    showError("সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+    return;
+  }
+  setWorking(false);
+
+  if (res.ok && data) return showResult(body, data);
+  if (res.status === 429 && typeof data?.detail === "string") return showError(data.detail);
+  if (res.status === 422) {
+    const detail = Array.isArray(data?.detail) ? data.detail.map((d) => d.msg).join("; ") : null;
+    return showError("কিছু তথ্য ঠিক নেই। শ্রেণি, বিষয় আর পূর্ণমান আবার দেখে নিন।", detail);
+  }
+  showError("প্রশ্নপত্র তৈরি করা যায়নি। একটু পরে আবার চেষ্টা করুন।", typeof data?.detail === "string" ? data.detail : null);
+});
+
+// ---------- result ----------
+
+function showResult(req, data) {
+  const p = data.paper;
+  const subj = subjectInfo();
+  const questions = p.sections.reduce((n, s) => n + s.questions.length, 0);
+  $("result-meta").textContent =
+    `${CLASS_NAMES[p.class_level]} শ্রেণি, ${subj ? subj.bn : p.subject} (${p.topic})। ` +
+    `পূর্ণমান ${bn(p.full_marks)}, সময় ${durationLabel(p.duration_minutes)}, ${bn(questions)}টি প্রশ্ন।`;
+
+  const cost = data.cost;
+  $("result-cost").hidden = !cost;
+  if (cost) {
+    $("result-cost").textContent =
+      `আনুমানিক API খরচ: প্রায় ₹${bn(cost.inr.toFixed(2))} (US$${cost.usd.toFixed(3)})` +
+      (cost.api_calls > 1 ? `, সংশোধনসহ ${bn(cost.api_calls)} বার অনুরোধ।` : "।");
+  }
+
+  $("dl-paper").href = data.paper_url;
+  $("dl-key").hidden = !data.key_url;
+  if (data.key_url) $("dl-key").href = data.key_url;
+
+  renderPreview(p);
+  $("form").hidden = true;
+  document.querySelector(".lede").hidden = true;
+  $("result").hidden = false;
+  $("result").focus({ preventScroll: true });
+  window.scrollTo({ top: 0 });
+}
+
+function renderPreview(p) {
+  const isBn = p.language === "bn";
+  const num = (x) => (isBn ? bn(x) : String(x));
+  const OPT = isBn ? ["ক", "খ", "গ", "ঘ"] : ["a", "b", "c", "d"];
+  const frag = document.createDocumentFragment();
+
+  for (const s of p.sections) {
+    const sec = document.createElement("section");
+    sec.className = "pv-section";
+    sec.lang = p.language;
+    const h = document.createElement("h3");
+    h.textContent = s.title;
+    sec.append(h);
+    if (s.attempt) {
+      const note = document.createElement("p");
+      note.className = "pv-note";
+      note.textContent = isBn ? `যে-কোনো ${bn(s.attempt)}টি প্রশ্নের উত্তর দিতে হবে।` : `Answer any ${s.attempt}.`;
+      sec.append(note);
+    }
+    for (const q of s.questions) {
+      sec.append(questionRow(q, num, OPT, true));
+      if (q.or_question) {
+        const or = document.createElement("div");
+        or.className = "pv-q";
+        const label = document.createElement("span");
+        label.className = "pv-or";
+        label.textContent = isBn ? "অথবা" : "OR";
+        or.append(document.createElement("span"), label);
+        sec.append(or, questionRow(q.or_question, num, OPT, false));
+      }
+    }
+    frag.append(sec);
+  }
+  $("preview").replaceChildren(frag);
+}
+
+function questionRow(q, num, OPT, showNumber) {
+  const row = document.createElement("div");
+  row.className = "pv-q";
+  const n = document.createElement("span");
+  n.className = "n";
+  n.textContent = showNumber ? num(q.number) : "";
+  const body = document.createElement("div");
+  body.textContent = q.text;
+  if (q.math) {
+    const m = document.createElement("div");
+    m.className = "opts";
+    m.textContent = q.math;
+    body.append(m);
+  }
+  if (q.options) {
+    const o = document.createElement("div");
+    o.className = "opts";
+    o.textContent = q.options.map((x, i) => `(${OPT[i]}) ${x}`).join("   ");
+    body.append(o);
+  }
+  const m = document.createElement("span");
+  m.className = "m";
+  m.textContent = num(q.marks);
+  row.append(n, body, m);
+  return row;
+}
+
+$("again").addEventListener("click", () => {
+  $("result").hidden = true;
+  $("form").hidden = false;
+  document.querySelector(".lede").hidden = false;
+  $("topic").focus();
+  window.scrollTo({ top: 0 });
+});
+
+// ---------- boot ----------
+
+(async function init() {
+  renderMarks();
+  try {
+    const r = await fetch("/api/meta");
+    meta = await r.json();
+  } catch {
+    showError("সার্ভার থেকে শ্রেণি ও বিষয়ের তালিকা আনা যায়নি। পাতাটি আবার খুলুন।");
+    return;
+  }
+  renderClasses();
+  restore();
+})();

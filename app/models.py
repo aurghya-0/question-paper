@@ -1,0 +1,144 @@
+"""Data contract shared by the API, both LLM adapters and the Typst template.
+
+If you change a field here, update in the same change: templates/paper.typ,
+tests/fixtures/*.json and the prompt.
+"""
+
+import re
+from typing import Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+from app.boards import BOARD_CLASSES, subjects_for_class
+
+_FILLER = re.compile(r"[\s.…_\-–—?!,;:'\"()\[\]/]+")
+
+
+def _is_placeholder(s: str, min_chars: int) -> bool:
+    """True for '', '...', '…', '____' and similar: text with fewer than min_chars real characters."""
+    return len(_FILLER.sub("", s)) < min_chars
+
+
+QuestionType = Literal["mcq", "very_short", "short", "long", "fill_blank", "true_false", "match"]
+
+
+class QuestionBody(BaseModel):
+    """One question. Text is plain text (no markup); math goes in `math` as Typst math syntax."""
+
+    number: str = Field(description='Display number, e.g. "1.1", "2", "5(ক)"')
+    text: str
+    math: str | None = Field(default=None, description="Optional Typst math expression shown below the text")
+    marks: int = Field(ge=1, le=20)
+    type: QuestionType
+    options: list[str] | None = Field(default=None, description="MCQ only: exactly 4 options, no (a)/(ক) prefixes")
+    answer: str | None = Field(default=None, description="Answer / marking hint for the answer key")
+
+    @model_validator(mode="after")
+    def _check_options(self) -> "QuestionBody":
+        n = self.number
+        if _is_placeholder(self.text, min_chars=3):
+            raise ValueError(f"Question {n}: question text is empty or a placeholder")
+        if self.answer is not None and _is_placeholder(self.answer, min_chars=1):
+            raise ValueError(f"Question {n}: answer is empty or a placeholder")
+        if self.type == "mcq":
+            if not self.options or len(self.options) != 4:
+                raise ValueError(f"Question {n}: MCQ needs exactly 4 options")
+            if any(_is_placeholder(o, min_chars=1) for o in self.options):
+                raise ValueError(f"Question {n}: an MCQ option is empty or a placeholder")
+            if len({o.strip() for o in self.options}) != 4:
+                raise ValueError(f"Question {n}: MCQ options must all be different")
+            if self.answer is not None and self.answer.strip() not in {o.strip() for o in self.options}:
+                raise ValueError(f"Question {n}: MCQ answer must be copied exactly from one of the options")
+        elif self.options:
+            raise ValueError(f"Question {n}: only MCQs may have options")
+        return self
+
+
+class Question(QuestionBody):
+    or_question: QuestionBody | None = Field(
+        default=None, description='Alternative question ("অথবা" / "OR"); must carry the same marks'
+    )
+
+    @model_validator(mode="after")
+    def _check_alternative(self) -> "Question":
+        if self.or_question and self.or_question.marks != self.marks:
+            raise ValueError(f"Question {self.number}: OR alternative must have the same marks")
+        return self
+
+
+class Section(BaseModel):
+    title: str = Field(description='e.g. "বিভাগ - ক" or "Group - A"')
+    instructions: str | None = None
+    attempt: int | None = Field(
+        default=None, ge=1, description="If set: students answer any N questions of this section (all same marks)"
+    )
+    questions: list[Question] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_attempt(self) -> "Section":
+        if self.attempt is not None:
+            if self.attempt > len(self.questions):
+                raise ValueError(f"{self.title}: attempt={self.attempt} exceeds question count")
+            if len({q.marks for q in self.questions}) != 1:
+                raise ValueError(f"{self.title}: 'answer any N' sections need equal marks per question")
+        return self
+
+    @property
+    def counted_marks(self) -> int:
+        if self.attempt is not None:
+            return self.attempt * self.questions[0].marks
+        return sum(q.marks for q in self.questions)
+
+
+class Paper(BaseModel):
+    board: Literal["WBBSE", "WBCHSE"]
+    class_level: int = Field(ge=5, le=12)
+    subject: str = Field(description="Subject name as printed on the paper, in the paper's language")
+    topic: str
+    language: Literal["bn", "en"]
+    full_marks: int = Field(ge=5, le=100)
+    duration_minutes: int = Field(ge=15, le=240)
+    exam_name: str | None = Field(default=None, description='e.g. "প্রথম পর্যায়ক্রমিক মূল্যায়ন"')
+    school_name: str | None = None
+    general_instructions: list[str] = Field(default_factory=list)
+    sections: list[Section] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_paper(self) -> "Paper":
+        if self.class_level not in BOARD_CLASSES[self.board]:
+            raise ValueError(f"Class {self.class_level} does not belong to {self.board}")
+        total = sum(s.counted_marks for s in self.sections)
+        if total != self.full_marks:
+            raise ValueError(f"Section marks add up to {total}, but full_marks is {self.full_marks}")
+        return self
+
+
+class GenerateRequest(BaseModel):
+    """What the user submits from the form."""
+
+    class_level: int = Field(ge=5, le=12)
+    subject: str = Field(description="Subject key from boards.py, e.g. 'physical_science'")
+    scope: Literal["topic", "syllabus"] = Field(
+        default="topic", description="'topic': questions from `topic` only; 'syllabus': the whole class syllabus"
+    )
+    topic: str | None = Field(default=None, max_length=300, description="Required when scope is 'topic'")
+    language: Literal["bn", "en"] | None = Field(
+        default=None, description="Defaults to Bengali, or English for English-language subjects"
+    )
+    full_marks: int = Field(default=40, ge=10, le=100)
+    duration_minutes: int = Field(default=90, ge=15, le=240)
+    exam_name: str | None = Field(default=None, max_length=120)
+    school_name: str | None = Field(default=None, max_length=120)
+    notes: str | None = Field(default=None, max_length=500, description="Extra wishes, e.g. 'more MCQs'")
+    include_answer_key: bool = True
+
+    @model_validator(mode="after")
+    def _check_subject(self) -> "GenerateRequest":
+        if self.subject not in subjects_for_class(self.class_level):
+            raise ValueError(f"Subject '{self.subject}' is not offered for class {self.class_level}")
+        self.topic = (self.topic or "").strip() or None
+        if self.scope == "topic" and (self.topic is None or len(self.topic) < 2):
+            raise ValueError("A topic is required unless the paper covers the full syllabus")
+        if self.scope == "syllabus":
+            self.topic = None
+        return self
