@@ -237,6 +237,9 @@ polling (`status: pending|done|failed`) in a later phase.
 - **WBCHSE semesters** (Classes 11-12): semester choice in the form; Sem I/III all-MCQ (35/40 marks, 1 h 30 min),
   Sem II/IV written (35/40 marks, 2 h). Tested live with Class 12 Physics Semester III (35 MCQs, answers checked).
   Open: subject categories and the Sem II/IV question mix are estimates; check against Council model papers.
+- **Editable breakdown + form rework**: `GenerateRequest.blueprint` (teacher's sections, validated against full
+  marks), `GET /api/blueprint` for defaults, a +/− breakdown editor in the form, and a four-step flow with a live
+  summary bar. Tested in the browser (phone and desktop) and with one real custom-breakdown paper.
 - **Sarvam dropped** (Dec 2026): `sarvam-105b` with JSON-schema output never reasoned (`reasoning_tokens=0`),
   missed mark totals, once ran out of tokens, and once returned "..." placeholders for every question.
   Content checks (no placeholders, distinct MCQ options, MCQ answer among options) were added as a result.

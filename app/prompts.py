@@ -98,7 +98,8 @@ def build_user_prompt(req: GenerateRequest, language: str) -> str:
             "- Within each section, mix chapters rather than grouping one chapter's questions together.",
             "- Every question must come from a chapter of the current textbook for this class.",
         ]
-    lines += ["", boards.pattern_guidance(req.class_level, req.full_marks, language, req.semester)]
+    plan = boards.plan_for(req.class_level, req.full_marks, language, req.semester, req.blueprint)
+    lines += ["", boards.pattern_guidance(plan, req.full_marks)]
     if req.notes:
         lines += ["", "Teacher's notes (follow them if they fit the rules above):", req.notes]
     return "\n".join(lines)

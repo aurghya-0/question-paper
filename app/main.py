@@ -5,7 +5,7 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -90,6 +90,32 @@ def meta():
             }
             for c in range(5, 13)
         ]
+    }
+
+
+@app.get("/api/blueprint")
+def default_blueprint(
+    class_level: int = Query(ge=5, le=12),
+    full_marks: int = Query(default=40, ge=10, le=100),
+    semester: int | None = None,
+    subject: str | None = None,
+):
+    """The default marks breakdown for the form's editor. With a semester, full marks follow the Council's rule
+    for the subject (35 or 40)."""
+    if semester is not None:
+        if semester not in boards.SEMESTERS_FOR_CLASS.get(class_level, ()):
+            raise HTTPException(422, f"Semester {semester} is not valid for class {class_level}")
+        full_marks = boards.semester_theory_marks(subject or "")
+    plan = boards.blueprint(class_level, full_marks, "bn", semester)
+    return {
+        "full_marks": full_marks,
+        "sections": [
+            {"kind": s.kind_key, "marks_each": s.marks_each, "count": s.count, "extra": s.extra,
+             "or_questions": s.or_questions}
+            for s in plan
+        ],
+        "kinds": [{"key": k, "label_bn": bn} for k, (_, bn) in boards.QUESTION_KINDS.items()],
+        "limits": {"max_sections": boards.MAX_SECTIONS, "max_questions": boards.MAX_QUESTIONS},
     }
 
 

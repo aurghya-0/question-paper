@@ -11,6 +11,8 @@ from pydantic import BaseModel, Field, model_validator
 
 from app.boards import (
     BOARD_CLASSES,
+    MAX_QUESTIONS,
+    MAX_SECTIONS,
     SEMESTERS_FOR_CLASS,
     semester_minutes,
     semester_theory_marks,
@@ -122,6 +124,22 @@ class Paper(BaseModel):
         return self
 
 
+class SectionSpec(BaseModel):
+    """One section of a teacher's own marks breakdown (the form's breakdown editor)."""
+
+    kind: Literal["mcq", "very_short", "short", "long"]
+    marks_each: int = Field(ge=1, le=20)
+    count: int = Field(ge=1, le=60, description="Questions that count towards the total")
+    extra: int = Field(default=0, ge=0, le=10, description='Extra questions, so students "answer any <count>"')
+    or_questions: int = Field(default=0, ge=0, le=60, description='How many questions get an "অথবা" alternative')
+
+    @model_validator(mode="after")
+    def _check(self) -> "SectionSpec":
+        if self.or_questions > self.count + self.extra:
+            raise ValueError("or_questions cannot exceed the number of questions in the section")
+        return self
+
+
 class GenerateRequest(BaseModel):
     """What the user submits from the form."""
 
@@ -144,6 +162,11 @@ class GenerateRequest(BaseModel):
     exam_name: str | None = Field(default=None, max_length=120)
     school_name: str | None = Field(default=None, max_length=120)
     notes: str | None = Field(default=None, max_length=500, description="Extra wishes, e.g. 'more MCQs'")
+    blueprint: list[SectionSpec] | None = Field(
+        default=None, max_length=MAX_SECTIONS,
+        description="The teacher's own marks breakdown; must add up to full marks. Null = the default for "
+        "this class/semester (GET /api/blueprint).",
+    )
     include_answer_key: bool = True
 
     @model_validator(mode="after")
@@ -160,6 +183,15 @@ class GenerateRequest(BaseModel):
             # The Council fixes theory marks and time for semester papers; the form's values are ignored.
             self.full_marks = semester_theory_marks(self.subject)
             self.duration_minutes = semester_minutes(self.semester)
+        if self.blueprint:
+            total = sum(s.marks_each * s.count for s in self.blueprint)
+            if total != self.full_marks:
+                raise ValueError(f"The breakdown adds up to {total} marks, but full marks is {self.full_marks}")
+            questions = sum(s.count + s.extra for s in self.blueprint)
+            if questions > MAX_QUESTIONS:
+                raise ValueError(f"The breakdown has {questions} questions; the most a paper can have is {MAX_QUESTIONS}")
+        else:
+            self.blueprint = None
         self.topic = (self.topic or "").strip() or None
         if self.scope == "topic" and (self.topic is None or len(self.topic) < 2):
             raise ValueError("A topic is required unless the paper covers the full syllabus")

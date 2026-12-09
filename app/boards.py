@@ -100,6 +100,17 @@ SECTION_TITLES = {
 }
 
 
+# Question kinds a teacher can pick for a section: key -> (prompt description, Bengali label for the form).
+QUESTION_KINDS: dict[str, tuple[str, str]] = {
+    "mcq": ("multiple-choice questions (type mcq)", "বহুবিকল্পভিত্তিক (MCQ)"),
+    "very_short": ("very short answer / fill in the blank / true-false questions", "অতি সংক্ষিপ্ত"),
+    "short": ("short answer questions (type short)", "সংক্ষিপ্ত"),
+    "long": ("long answer / descriptive / numerical questions (type long)", "রচনাধর্মী"),
+}
+MAX_SECTIONS = 5
+MAX_QUESTIONS = 80  # all questions written, extras included; keeps one paper within one model reply
+
+
 @dataclass(frozen=True)
 class SectionPlan:
     title: str
@@ -108,6 +119,7 @@ class SectionPlan:
     count: int         # questions that count towards the total
     extra: int = 0     # extra questions for "answer any N" (attempt = count)
     or_questions: int = 0
+    kind_key: str = "short"  # one of QUESTION_KINDS, shown in the form's breakdown editor
 
     @property
     def total(self) -> int:
@@ -170,7 +182,8 @@ def _written_rows(full_marks: int) -> list[tuple[int, int, int]]:
 def _semester_blueprint(semester: int, full_marks: int, language: str) -> list[SectionPlan]:
     titles = SECTION_TITLES[language]
     if semester in MCQ_SEMESTERS:
-        return [SectionPlan(titles[0], "multiple-choice questions (type mcq) for an OMR answer sheet", 1, full_marks)]
+        return [SectionPlan(titles[0], "multiple-choice questions (type mcq) for an OMR answer sheet", 1, full_marks,
+                            kind_key="mcq")]
     rows = WRITTEN_SEMESTER_PLAN.get(full_marks) or _written_rows(full_marks)
     kinds = [
         "short answer questions (type short), answered in two or three sentences",
@@ -178,7 +191,8 @@ def _semester_blueprint(semester: int, full_marks: int, language: str) -> list[S
         "long descriptive / analytical / numerical questions (type long)",
     ]
     return [
-        SectionPlan(titles[i], kinds[min(i, 2)], marks, count, or_questions=ors)
+        SectionPlan(titles[i], kinds[min(i, 2)], marks, count, or_questions=ors,
+                    kind_key="short" if marks <= 2 else "long")
         for i, (marks, count, ors) in enumerate(rows)
     ]
 
@@ -208,22 +222,38 @@ def blueprint(class_level: int, full_marks: int, language: str, semester: int | 
     mcq += rest - long * long_marks  # leftover marks become extra 1-mark MCQs
 
     plan = [
-        SectionPlan(titles[0], "multiple-choice questions (type mcq)", 1, mcq),
+        SectionPlan(titles[0], "multiple-choice questions (type mcq)", 1, mcq, kind_key="mcq"),
         SectionPlan(titles[1], "very short answer / fill in the blank / true-false questions", 1, very_short,
-                    extra=2),
-        SectionPlan(titles[2], "short answer questions (type short)", short_marks, short),
+                    extra=2, kind_key="very_short"),
+        SectionPlan(titles[2], "short answer questions (type short)", short_marks, short, kind_key="short"),
     ]
     if long:
         plan.append(SectionPlan(titles[3], "long answer / numerical / reasoning questions (type long)",
-                                long_marks, long, or_questions=(long + 1) // 2))
+                                long_marks, long, or_questions=(long + 1) // 2, kind_key="long"))
     assert sum(s.total for s in plan) == full_marks
     return plan
 
 
-def pattern_guidance(class_level: int, full_marks: int, language: str, semester: int | None = None) -> str:
-    """The blueprint as prompt text. Counts are exact so the marks add up."""
+def plan_from_specs(specs, language: str) -> list[SectionPlan]:
+    """A teacher's own breakdown (from the form) as section plans. Specs have kind, marks_each, count, extra,
+    or_questions (see models.SectionSpec); titles follow the board style by position."""
+    titles = SECTION_TITLES[language]
+    return [
+        SectionPlan(titles[i], QUESTION_KINDS[s.kind][0], s.marks_each, s.count, s.extra, s.or_questions, s.kind)
+        for i, s in enumerate(specs)
+    ]
+
+
+def plan_for(class_level: int, full_marks: int, language: str, semester: int | None = None,
+             specs=None) -> list[SectionPlan]:
+    """The breakdown a paper must follow: the teacher's own if given, else the default blueprint."""
+    return plan_from_specs(specs, language) if specs else blueprint(class_level, full_marks, language, semester)
+
+
+def pattern_guidance(plan: list[SectionPlan], full_marks: int) -> str:
+    """The breakdown as prompt text. Counts are exact so the marks add up."""
     lines = [f"Follow this exact blueprint. Counted marks must total {full_marks}."]
-    for i, s in enumerate(blueprint(class_level, full_marks, language, semester), start=1):
+    for i, s in enumerate(plan, start=1):
         line = f'- Section {i} "{s.title}": {s.kind}, {s.marks_each} mark(s) each.'
         if s.extra:
             line += (f' Write {s.count + s.extra} questions and set "attempt": {s.count}'

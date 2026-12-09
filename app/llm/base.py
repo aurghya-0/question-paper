@@ -112,7 +112,7 @@ class QuestionGenerator(ABC):
         except ValidationError:
             # A valid paper is kept as written (it may follow the teacher's notes rather than the blueprint);
             # only a failing one gets its arithmetic fitted to the blueprint before re-checking.
-            plan = boards.blueprint(req.class_level, req.full_marks, language, req.semester)
+            plan = boards.plan_for(req.class_level, req.full_marks, language, req.semester, req.blueprint)
             if not _fit_to_blueprint(data, plan):
                 raise
             return Paper.model_validate(data)

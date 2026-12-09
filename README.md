@@ -18,6 +18,8 @@ Claude for the questions, checks them, and returns a print-ready **question pape
 - **WB board layout.** Groups ক–ঘ: MCQs, very short answers ("answer any N"), short answers and long
   answers or numericals. Marks always add up exactly.
 - **Chapter-wise or full-syllabus papers**, from 10 to 100 marks, with an answer key.
+- **Editable marks breakdown.** The form shows the paper's sections like a marks column (বিভাগ - ক … ১ × ৭ = ৭);
+  teachers can change question types, marks, counts, "answer any N" and অথবা choices, with a live total.
 - **WBCHSE semester papers** for Classes 11–12: Semesters I and III as all-MCQ (OMR) papers, Semesters II and IV
   as short-answer and descriptive papers, with the Council's marks (35 or 40) and time (1 h 30 min or 2 h).
 - **Checked before printing.** The server rejects papers whose marks don't add up, MCQs without four distinct

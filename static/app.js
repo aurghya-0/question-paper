@@ -5,6 +5,11 @@
 const BN_DIGITS = "০১২৩৪৫৬৭৮৯";
 const bn = (x) => String(x).replace(/[0-9]/g, (d) => BN_DIGITS[d]);
 const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
 
 const BOARD_NAMES = {
   WBBSE: "পশ্চিমবঙ্গ মধ্যশিক্ষা পর্ষদ",
@@ -14,6 +19,7 @@ const CLASS_NAMES = {
   5: "পঞ্চম", 6: "ষষ্ঠ", 7: "সপ্তম", 8: "অষ্টম", 9: "নবম", 10: "দশম", 11: "একাদশ", 12: "দ্বাদশ",
 };
 const SEMESTER_NAMES = { 1: "প্রথম", 2: "দ্বিতীয়", 3: "তৃতীয়", 4: "চতুর্থ" };
+const SECTION_LETTERS = ["ক", "খ", "গ", "ঘ", "ঙ"];
 const MARKS = [20, 25, 40, 50, 70, 90, 100];
 const DURATIONS = [30, 45, 60, 90, 120, 150, 180, 195];
 
@@ -32,24 +38,16 @@ function defaultDuration(marks) {
 }
 
 function chip(name, value, label, { lang } = {}) {
-  const l = document.createElement("label");
-  l.className = "chip";
-  const input = document.createElement("input");
-  input.type = "radio";
-  input.name = name;
-  input.value = value;
-  const span = document.createElement("span");
-  span.textContent = label;
+  const span = el("span", { textContent: label });
   if (lang) span.lang = lang;
-  l.append(input, span);
-  return l;
+  return el("label", { className: "chip" }, el("input", { type: "radio", name, value }), span);
 }
 
 const checked = (name) => document.querySelector(`input[name="${name}"]:checked`)?.value ?? null;
 const check = (name, value) => {
-  const el = document.querySelector(`input[name="${name}"][value="${value}"]`);
-  if (el) el.checked = true;
-  return !!el;
+  const input = document.querySelector(`input[name="${name}"][value="${value}"]`);
+  if (input) input.checked = true;
+  return !!input;
 };
 
 // ---------- remembered choices (per device) ----------
@@ -61,46 +59,12 @@ function remember(patch) {
   try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* private mode */ }
 }
 
-// ---------- form setup ----------
+// ---------- form state ----------
 
 let meta = null;
 
-function renderClasses() {
-  const box = $("classes");
-  box.replaceChildren(...meta.classes.map((c) => chip("class", c.class_level, bn(c.class_level))));
-}
-
-function renderSubjects(keepSelection) {
-  const cls = Number(checked("class"));
-  const entry = meta.classes.find((c) => c.class_level === cls);
-  const box = $("subjects");
-  if (!entry) return;
-  const previous = keepSelection ? checked("subject") : null;
-  box.replaceChildren(...entry.subjects.map((s) => chip("subject", s.key, s.bn)));
-  if (previous) check("subject", previous);
-  $("board-name").textContent = `${CLASS_NAMES[cls]} শ্রেণি, ${BOARD_NAMES[entry.board]}`;
-  renderSemesters(entry);
-}
-
-// ---------- WBCHSE semesters (Classes 11-12) ----------
-
-function classEntry() {
-  const cls = Number(checked("class"));
-  return meta?.classes.find((c) => c.class_level === cls);
-}
-
-function renderSemesters(entry) {
-  const sems = entry?.semesters || [];
-  $("semester-box").hidden = sems.length === 0;
-  if (!sems.length) { $("semesters").replaceChildren(); return applySemester(); }
-  const previous = checked("semester") || saved.semester;
-  $("semesters").replaceChildren(
-    ...sems.map((s) => chip("semester", s.semester, s.label_bn)),
-    chip("semester", "none", "অন্য পরীক্ষা"),
-  );
-  if (!(previous && check("semester", previous))) check("semester", sems[0].semester);
-  applySemester();
-}
+const classEntry = () => meta?.classes.find((c) => c.class_level === Number(checked("class")));
+const subjectInfo = () => classEntry()?.subjects.find((s) => s.key === checked("subject"));
 
 function currentSemester() {
   const entry = classEntry();
@@ -109,40 +73,44 @@ function currentSemester() {
   return entry.semesters.find((s) => String(s.semester) === value) || null;
 }
 
-function applySemester() {
-  const sem = currentSemester();
-  const entry = classEntry();
-  const hint = $("semester-hint");
-  if (entry?.semesters?.length) {
-    hint.textContent = !sem
-      ? "বিদ্যালয়ের নিজের পরীক্ষা: পূর্ণমান ও সময় নিজে ঠিক করুন।"
-      : sem.kind === "mcq"
-        ? "শুধু MCQ প্রশ্ন, OMR শিটে উত্তর। সংসদের নিয়ম অনুযায়ী।"
-        : "সংক্ষিপ্ত ও রচনাধর্মী প্রশ্ন, MCQ নেই। সংসদের নিয়ম অনুযায়ী।";
-  }
-  $("custom-marks").hidden = !!sem;
-  $("semester-marks").hidden = !sem;
-  if (sem) {
-    const marks = subjectInfo()?.semester_marks;
-    const time = durationLabel(sem.minutes);
-    $("semester-marks").replaceChildren();
-    if (marks) {
-      const strong = document.createElement("strong");
-      strong.textContent = `পূর্ণমান ${bn(marks)}, সময় ${time}`;
-      $("semester-marks").append(strong, document.createTextNode(" (সংসদের নিয়ম অনুযায়ী)।"));
-    } else {
-      $("semester-marks").textContent = `সময় ${time}। বিষয় বেছে নিলে পূর্ণমান দেখা যাবে।`;
-    }
-  }
-  $("syllabus-hint").textContent = sem
-    ? `${sem.label_bn}ের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে।`
-    : "পুরো বছরের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে, বার্ষিক বা টেস্ট পরীক্ষার মতো।";
+/** Full marks of the paper: the Council's for a semester paper, else the teacher's choice. */
+function fullMarks() {
+  return currentSemester() ? subjectInfo()?.semester_marks ?? null : Number(checked("marks"));
 }
 
-function subjectInfo() {
-  const cls = Number(checked("class"));
-  const entry = meta?.classes.find((c) => c.class_level === cls);
-  return entry?.subjects.find((s) => s.key === checked("subject"));
+function minutes() {
+  const sem = currentSemester();
+  return sem ? sem.minutes : Number($("duration").value);
+}
+
+// ---------- step 1: class and subject ----------
+
+function renderClasses() {
+  $("classes").replaceChildren(...meta.classes.map((c) => chip("class", c.class_level, bn(c.class_level))));
+}
+
+function renderSubjects() {
+  const entry = classEntry();
+  if (!entry) return;
+  const previous = checked("subject") || saved.subject;
+  $("subjects").replaceChildren(...entry.subjects.map((s) => chip("subject", s.key, s.bn)));
+  if (previous) check("subject", previous);
+  $("board-name").textContent = `${CLASS_NAMES[entry.class_level]} শ্রেণি, ${BOARD_NAMES[entry.board]}। এবার বিষয় বেছে নিন।`;
+  renderSemesters(entry);
+}
+
+// ---------- step 2: exam, marks and breakdown ----------
+
+function renderSemesters(entry) {
+  const sems = entry?.semesters || [];
+  $("semester-box").hidden = sems.length === 0;
+  if (!sems.length) { $("semesters").replaceChildren(); return; }
+  const previous = checked("semester") || saved.semester;
+  $("semesters").replaceChildren(
+    ...sems.map((s) => chip("semester", s.semester, s.label_bn)),
+    chip("semester", "none", "নিজের পরীক্ষা"),
+  );
+  if (!(previous && check("semester", previous))) check("semester", sems[0].semester);
 }
 
 function renderMarks() {
@@ -150,9 +118,274 @@ function renderMarks() {
   $("duration").replaceChildren(...DURATIONS.map((d) => new Option(durationLabel(d), d)));
 }
 
+function applyExam() {
+  const entry = classEntry();
+  const sem = currentSemester();
+  if (entry?.semesters?.length) {
+    $("semester-hint").textContent = !sem
+      ? "বিদ্যালয়ের নিজের পরীক্ষা: পূর্ণমান, সময় আর বিভাজন আপনি ঠিক করবেন।"
+      : sem.kind === "mcq"
+        ? "সংসদের নিয়মে শুধু MCQ, উত্তর OMR শিটে।"
+        : "সংসদের নিয়মে সংক্ষিপ্ত ও রচনাধর্মী প্রশ্ন, MCQ নেই।";
+  }
+  $("custom-marks").hidden = !!sem;
+  $("semester-marks").hidden = !sem;
+  if (sem) {
+    const marks = subjectInfo()?.semester_marks;
+    $("semester-marks").replaceChildren(
+      marks
+        ? el("strong", { textContent: `পূর্ণমান ${bn(marks)}, সময় ${durationLabel(sem.minutes)}` })
+        : el("span", { textContent: `সময় ${durationLabel(sem.minutes)}।` }),
+      marks ? " (সংসদের নিয়ম অনুযায়ী, বিষয়ভেদে ৩৫ বা ৪০)।" : " বিষয় বেছে নিলে পূর্ণমান দেখা যাবে।",
+    );
+  }
+  $("syllabus-hint").textContent = sem
+    ? `${sem.label_bn}ের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে।`
+    : "পুরো বছরের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে, বার্ষিক বা টেস্ট পরীক্ষার মতো।";
+  refreshScheme();
+}
+
+// ----- the marks breakdown ("নম্বর বিভাজন") -----
+
+const scheme = {
+  sections: [],      // [{kind, marks_each, count, extra, or_questions}]
+  custom: false,     // edited by the teacher
+  editing: false,
+  forKey: null,      // which class/marks/semester the sections belong to
+  kinds: [],         // [{key, label_bn}] from the server
+  limits: { max_sections: 5, max_questions: 80 },
+  request: 0,
+};
+
+const kindLabel = (key) => scheme.kinds.find((k) => k.key === key)?.label_bn || key;
+const schemeTotal = () => scheme.sections.reduce((n, s) => n + s.marks_each * s.count, 0);
+const schemeQuestions = () => scheme.sections.reduce((n, s) => n + s.count + s.extra, 0);
+
+function schemeKey() {
+  const marks = fullMarks();
+  return marks ? `${checked("class")}|${marks}|${currentSemester()?.semester ?? "-"}` : null;
+}
+
+async function refreshScheme() {
+  const key = schemeKey();
+  $("scheme").hidden = !key;
+  if (!key) return updateSummary();
+  if (key === scheme.forKey) return renderScheme();
+
+  const mine = saved.scheme?.key === key ? saved.scheme.sections : null;
+  const context = (k) => { const [cls, , sem] = (k || "").split("|"); return `${cls}|${sem}`; };
+  if (scheme.custom && !mine && context(scheme.forKey) === context(key)) {
+    return renderScheme();   // only full marks changed: keep the teacher's breakdown and show the mismatch
+  }
+  const ticket = ++scheme.request;
+  const sem = currentSemester();
+  const params = new URLSearchParams({ class_level: checked("class"), full_marks: String(fullMarks()) });
+  if (sem) { params.set("semester", sem.semester); params.set("subject", checked("subject") || ""); }
+  let data;
+  try {
+    ({ data } = await call(`/api/blueprint?${params}`));
+  } catch { return; }
+  if (ticket !== scheme.request || !data?.sections) return;  // a newer request has started
+  scheme.kinds = data.kinds;
+  scheme.limits = data.limits;
+  scheme.sections = mine ? structuredClone(mine) : data.sections;
+  scheme.custom = !!mine;
+  scheme.forKey = key;
+  renderScheme();
+}
+
+function sectionSummary(s) {
+  let text = kindLabel(s.kind);
+  if (s.extra) text += `, ${bn(s.count + s.extra)}টির মধ্যে যে-কোনো ${bn(s.count)}টি`;
+  if (s.or_questions) text += `, ${bn(s.or_questions)}টিতে অথবা`;
+  return text;
+}
+
+function renderScheme() {
+  const list = $("scheme-list");
+  list.replaceChildren(...scheme.sections.map((s, i) => (scheme.editing ? editRow(s, i) : readRow(s, i))));
+  list.classList.toggle("editing", scheme.editing);
+  $("scheme-edit").textContent = scheme.editing ? "বদলানো শেষ" : "বিভাজন বদলান";
+  $("scheme-edit").setAttribute("aria-expanded", String(scheme.editing));
+  $("scheme-add").hidden = !scheme.editing || scheme.sections.length >= scheme.limits.max_sections;
+  $("scheme-reset").hidden = !scheme.custom;
+  $("scheme-state").textContent = scheme.custom ? "আপনার বিভাজন" : "সাধারণ বিভাজন";
+  updateTotal();
+}
+
+function readRow(s, i) {
+  return el("li", { className: "scheme-row" },
+    el("span", { className: "scheme-title", textContent: `বিভাগ - ${SECTION_LETTERS[i]}` }),
+    el("span", { className: "scheme-desc", textContent: sectionSummary(s) }),
+    el("span", { className: "scheme-calc", textContent: `${bn(s.marks_each)} × ${bn(s.count)} = ${bn(s.marks_each * s.count)}` }),
+  );
+}
+
+function stepper(label, value, min, max, onChange) {
+  const id = `st-${Math.random().toString(36).slice(2, 8)}`;
+  const input = el("input", { type: "number", id, min, max, value, inputMode: "numeric" });
+  const set = (v) => {
+    const n = Math.max(min, Math.min(max, Number.isFinite(v) ? v : min));
+    input.value = n;
+    onChange(n);
+  };
+  const minus = el("button", { type: "button", className: "step-btn", textContent: "−" });
+  const plus = el("button", { type: "button", className: "step-btn", textContent: "+" });
+  minus.setAttribute("aria-label", `${label} কমান`);
+  plus.setAttribute("aria-label", `${label} বাড়ান`);
+  minus.addEventListener("click", () => set(Number(input.value) - 1));
+  plus.addEventListener("click", () => set(Number(input.value) + 1));
+  input.addEventListener("change", () => set(Math.round(Number(input.value))));
+  const box = el("div", { className: "stepper" },
+    el("label", { htmlFor: id, textContent: label }),
+    el("div", { className: "stepper-controls" }, minus, input, plus),
+  );
+  box.setValue = (v) => { input.value = v; };
+  return box;
+}
+
+function editRow(s, i) {
+  const calc = el("span", { className: "scheme-calc" });
+  const showCalc = () => { calc.textContent = `${bn(s.marks_each)} × ${bn(s.count)} = ${bn(s.marks_each * s.count)}`; };
+  const changed = () => {
+    scheme.custom = true;
+    showCalc();
+    updateTotal();
+    saveScheme();
+    $("scheme-reset").hidden = false;
+    $("scheme-state").textContent = "আপনার বিভাজন";
+  };
+
+  const kindSelect = el("select", { className: "scheme-kind" },
+    ...scheme.kinds.map((k) => new Option(k.label_bn, k.key, false, k.key === s.kind)));
+  kindSelect.setAttribute("aria-label", `বিভাগ - ${SECTION_LETTERS[i]}: প্রশ্নের ধরন`);
+  kindSelect.addEventListener("change", () => { s.kind = kindSelect.value; changed(); });
+
+  const orStepper = stepper("অথবা-সহ প্রশ্ন", s.or_questions, 0, s.count + s.extra, (v) => { s.or_questions = v; changed(); });
+  const clampOr = () => {
+    if (s.or_questions > s.count + s.extra) { s.or_questions = s.count + s.extra; orStepper.setValue(s.or_questions); }
+    orStepper.querySelector("input").max = s.count + s.extra;
+  };
+
+  const remove = el("button", { type: "button", className: "link scheme-remove", textContent: "বাদ দিন" });
+  remove.setAttribute("aria-label", `বিভাগ - ${SECTION_LETTERS[i]} বাদ দিন`);
+  remove.hidden = scheme.sections.length <= 1;
+  remove.addEventListener("click", () => {
+    scheme.sections.splice(i, 1);
+    scheme.custom = true;
+    saveScheme();
+    renderScheme();
+  });
+
+  showCalc();
+  return el("li", { className: "scheme-row scheme-row-edit" },
+    el("div", { className: "scheme-edit-head" },
+      el("span", { className: "scheme-title", textContent: `বিভাগ - ${SECTION_LETTERS[i]}` }), calc, remove),
+    kindSelect,
+    el("div", { className: "stepper-grid" },
+      stepper("প্রতি প্রশ্নে নম্বর", s.marks_each, 1, 20, (v) => { s.marks_each = v; changed(); }),
+      stepper("গোনা হবে কয়টি প্রশ্ন", s.count, 1, 60, (v) => { s.count = v; clampOr(); changed(); }),
+      stepper("বাড়তি প্রশ্ন (যে-কোনো)", s.extra, 0, 10, (v) => { s.extra = v; clampOr(); changed(); }),
+      orStepper,
+    ),
+  );
+}
+
+function updateTotal() {
+  const full = fullMarks();
+  const total = schemeTotal();
+  const out = $("scheme-total");
+  const questions = schemeQuestions();
+  let status = "ok";
+  let text = `মোট ${bn(total)}`;
+  if (full) {
+    text += ` / পূর্ণমান ${bn(full)}`;
+    if (total < full) { status = "bad"; text += `। আরও ${bn(full - total)} নম্বর দরকার।`; }
+    else if (total > full) { status = "bad"; text += `। ${bn(total - full)} নম্বর বেশি হয়েছে।`; }
+    else text += "। ঠিক আছে।";
+  }
+  if (questions > scheme.limits.max_questions) {
+    status = "bad";
+    text += ` প্রশ্ন বেশি হয়েছে (${bn(questions)}টি, সর্বোচ্চ ${bn(scheme.limits.max_questions)}টি)।`;
+  }
+  out.textContent = text;
+  out.dataset.status = status;
+  updateSummary();
+}
+
+function schemeProblem() {
+  if (!scheme.custom) return null;
+  const full = fullMarks();
+  if (full && schemeTotal() !== full) return "নম্বর বিভাজনের মোট পূর্ণমানের সমান নয়।";
+  if (schemeQuestions() > scheme.limits.max_questions) return "নম্বর বিভাজনে প্রশ্ন বেশি হয়েছে।";
+  return null;
+}
+
+function saveScheme() {
+  remember({ scheme: scheme.custom ? { key: scheme.forKey, sections: scheme.sections } : null });
+}
+
+$("scheme-edit").addEventListener("click", () => {
+  scheme.editing = !scheme.editing;
+  renderScheme();
+  if (scheme.editing) $("scheme-list").querySelector("select")?.focus();
+});
+
+$("scheme-add").addEventListener("click", () => {
+  if (scheme.sections.length >= scheme.limits.max_sections) return;
+  scheme.sections.push({ kind: "short", marks_each: 2, count: 1, extra: 0, or_questions: 0 });
+  scheme.custom = true;
+  saveScheme();
+  renderScheme();
+  const selects = $("scheme-list").querySelectorAll("select");
+  selects[selects.length - 1]?.focus();
+});
+
+$("scheme-reset").addEventListener("click", () => {
+  scheme.custom = false;
+  scheme.editing = false;
+  scheme.forKey = null;
+  remember({ scheme: null });
+  refreshScheme();
+});
+
+// ---------- step 3 and the summary bar ----------
+
+function applyScope() {
+  const full = checked("scope") === "syllabus";
+  $("topic-box").hidden = full;
+  $("syllabus-hint").hidden = !full;
+  updateSummary();
+}
+
+function updateSummary() {
+  const entry = classEntry();
+  const subject = subjectInfo();
+  const sem = currentSemester();
+  const out = $("summary");
+  out.dataset.status = "todo";
+  if (!entry) { out.textContent = "শ্রেণি বেছে নিন।"; return; }
+  if (!subject) { out.textContent = `${CLASS_NAMES[entry.class_level]} শ্রেণি। এবার বিষয় বেছে নিন।`; return; }
+  const head = `${CLASS_NAMES[entry.class_level]} শ্রেণি, ${subject.bn}${sem ? `, ${sem.label_bn}` : ""}।`;
+  const problem = schemeProblem();
+  if (problem) { out.dataset.status = "bad"; out.textContent = `${head} ${problem}`; return; }
+  const questions = schemeQuestions();
+  const full = fullMarks();
+  out.dataset.status = "ok";
+  out.textContent = `${head} ${questions ? `${bn(questions)}টি প্রশ্ন, ` : ""}পূর্ণমান ${bn(full)}, সময় ${durationLabel(minutes())}।`;
+}
+
+function updateOptionalNote() {
+  const bits = [$("school").value.trim(), $("exam").value.trim()].filter(Boolean);
+  if (checked("language") === "en") bits.push("English");
+  if (!$("key").checked) bits.push("উত্তরসংকেত ছাড়া");
+  $("optional-note").textContent = bits.length ? bits.join(", ") : "বিদ্যালয়, পরীক্ষার নাম, ভাষা";
+}
+
+// ---------- restore and react ----------
+
 function restore() {
-  if (saved.class && check("class", saved.class)) renderSubjects(false);
-  if (saved.subject) check("subject", saved.subject);
+  if (saved.class && check("class", saved.class)) renderSubjects();
   check("marks", saved.marks || 40);
   $("duration").value = saved.duration || defaultDuration(Number(checked("marks")));
   if (saved.school) $("school").value = saved.school;
@@ -161,33 +394,31 @@ function restore() {
   if (s) check("language", s.default_language);
   check("scope", saved.scope || "topic");
   applyScope();
-  applySemester();
-}
-
-function applyScope() {
-  const full = checked("scope") === "syllabus";
-  $("topic-box").hidden = full;
-  $("syllabus-hint").hidden = !full;
+  applyExam();
+  updateOptionalNote();
 }
 
 document.addEventListener("change", (e) => {
   const t = e.target;
-  if (t.name === "class") { renderSubjects(true); remember({ class: t.value }); }
+  if (t.closest("#scheme-list")) return;  // the breakdown editor handles its own inputs
+  if (t.name === "class") { renderSubjects(); remember({ class: t.value }); applyExam(); }
   if (t.name === "subject") {
     const s = subjectInfo();
     if (s) check("language", s.default_language);
     remember({ subject: t.value });
-    applySemester();
+    applyExam();
   }
-  if (t.name === "semester") { applySemester(); remember({ semester: t.value }); }
+  if (t.name === "semester") { remember({ semester: t.value }); applyExam(); }
   if (t.name === "marks") {
     $("duration").value = defaultDuration(Number(t.value));
     remember({ marks: t.value, duration: $("duration").value });
+    applyExam();
   }
   if (t.name === "scope") { applyScope(); remember({ scope: t.value }); }
-  if (t.id === "duration") remember({ duration: t.value });
+  if (t.id === "duration") { remember({ duration: t.value }); updateSummary(); }
   if (t.id === "school") remember({ school: t.value.trim() });
   if (t.id === "exam") remember({ exam: t.value.trim() });
+  if (["school", "exam", "key"].includes(t.id) || t.name === "language") updateOptionalNote();
   hideError();
 });
 
@@ -195,16 +426,8 @@ document.addEventListener("change", (e) => {
 
 function showError(message, detail) {
   const box = $("error");
-  const p = document.createElement("p");
-  p.textContent = message;
-  box.replaceChildren(p);
-  if (detail) {
-    const d = document.createElement("p");
-    d.className = "detail";
-    d.lang = "en";
-    d.textContent = detail;
-    box.append(d);
-  }
+  box.replaceChildren(el("p", { textContent: message }));
+  if (detail) box.append(el("p", { className: "detail", lang: "en", textContent: detail }));
   box.hidden = false;
   box.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
@@ -220,6 +443,8 @@ function buildRequest() {
   const scope = checked("scope");
   const topic = $("topic").value.trim();
   if (scope === "topic" && topic.length < 2) missing.push("অধ্যায়ের নাম লিখুন, অথবা সম্পূর্ণ পাঠ্যক্রম বেছে নিন।");
+  const problem = schemeProblem();
+  if (problem) missing.push(`${problem} বিভাজন মিলিয়ে নিন, অথবা "আগের মতো করুন" টিপুন।`);
   if (missing.length) {
     showError(missing.join(" "));
     return null;
@@ -230,8 +455,9 @@ function buildRequest() {
     scope,
     topic: scope === "topic" ? topic : null,
     semester: currentSemester()?.semester ?? null,
-    full_marks: Number(checked("marks")),       // ignored by the server for semester papers
+    full_marks: Number(checked("marks")),       // the server uses the Council's marks for semester papers
     duration_minutes: Number($("duration").value),
+    blueprint: scheme.custom ? scheme.sections : null,
     language: checked("language"),
     school_name: $("school").value.trim() || null,
     exam_name: $("exam").value.trim() || null,
@@ -248,7 +474,7 @@ const POLL_MS = 3000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let timer = null;
 
-function setWorking(on, startedAt = Date.now(), marks = Number(checked("marks"))) {
+function setWorking(on, startedAt = Date.now(), marks = fullMarks() || 40) {
   $("form").hidden = on;
   document.querySelector(".lede").hidden = on;
   $("working").hidden = !on;
@@ -257,7 +483,7 @@ function setWorking(on, startedAt = Date.now(), marks = Number(checked("marks"))
   if (on) {
     const tick = () => { $("elapsed").textContent = bn(Math.max(0, Math.round((Date.now() - startedAt) / 1000))); };
     tick();
-    $("estimate").textContent = marks > 50 ? "দুই-তিন মিনিট" : "এক মিনিটের মতো";
+    $("estimate").textContent = marks > 50 ? "দুই-তিন মিনিট" : "এক-দেড় মিনিট";
     timer = setInterval(tick, 1000);
     window.scrollTo({ top: 0 });
   }
@@ -274,7 +500,7 @@ function showRequestError(res, data) {
   if (res.status === 429 && detail) return showError(detail);
   if (res.status === 422) {
     const list = Array.isArray(data?.detail) ? data.detail.map((d) => d.msg).join("; ") : null;
-    return showError("কিছু তথ্য ঠিক নেই। শ্রেণি, বিষয় আর পূর্ণমান আবার দেখে নিন।", list);
+    return showError("কিছু তথ্য ঠিক নেই। শ্রেণি, বিষয়, পূর্ণমান আর বিভাজন আবার দেখে নিন।", list);
   }
   showError("প্রশ্নপত্র তৈরি করা যায়নি। একটু পরে আবার চেষ্টা করুন।", detail);
 }
@@ -304,7 +530,7 @@ $("form").addEventListener("submit", async (e) => {
   if (res.status === 401) { setWorking(false); return showSignIn(); }
   if (res.status !== 202 || !data?.job_id) { setWorking(false); return showRequestError(res, data); }
 
-  const job = { id: data.job_id, started: Date.now(), marks: body.full_marks };
+  const job = { id: data.job_id, started: Date.now(), marks: fullMarks() || body.full_marks };
   saveJob(job);
   pollJob(job);
 });
@@ -420,28 +646,20 @@ function renderPreview(p) {
   const frag = document.createDocumentFragment();
 
   for (const s of p.sections) {
-    const sec = document.createElement("section");
-    sec.className = "pv-section";
-    sec.lang = p.language;
-    const h = document.createElement("h3");
-    h.textContent = s.title;
-    sec.append(h);
+    const sec = el("section", { className: "pv-section", lang: p.language }, el("h3", { textContent: s.title }));
     if (s.attempt) {
-      const note = document.createElement("p");
-      note.className = "pv-note";
-      note.textContent = isBn ? `যে-কোনো ${bn(s.attempt)}টি প্রশ্নের উত্তর দিতে হবে।` : `Answer any ${s.attempt}.`;
-      sec.append(note);
+      sec.append(el("p", {
+        className: "pv-note",
+        textContent: isBn ? `যে-কোনো ${bn(s.attempt)}টি প্রশ্নের উত্তর দিতে হবে।` : `Answer any ${s.attempt}.`,
+      }));
     }
     for (const q of s.questions) {
       sec.append(questionRow(q, num, OPT, true));
       if (q.or_question) {
-        const or = document.createElement("div");
-        or.className = "pv-q";
-        const label = document.createElement("span");
-        label.className = "pv-or";
-        label.textContent = isBn ? "অথবা" : "OR";
-        or.append(document.createElement("span"), label);
-        sec.append(or, questionRow(q.or_question, num, OPT, false));
+        sec.append(
+          el("div", { className: "pv-q" }, el("span"), el("span", { className: "pv-or", textContent: isBn ? "অথবা" : "OR" })),
+          questionRow(q.or_question, num, OPT, false),
+        );
       }
     }
     frag.append(sec);
@@ -450,30 +668,16 @@ function renderPreview(p) {
 }
 
 function questionRow(q, num, OPT, showNumber) {
-  const row = document.createElement("div");
-  row.className = "pv-q";
-  const n = document.createElement("span");
-  n.className = "n";
-  n.textContent = showNumber ? num(q.number) : "";
-  const body = document.createElement("div");
-  body.textContent = q.text;
-  if (q.math) {
-    const m = document.createElement("div");
-    m.className = "opts";
-    m.textContent = q.math;
-    body.append(m);
-  }
+  const body = el("div", { textContent: q.text });
+  if (q.math) body.append(el("div", { className: "opts", textContent: q.math }));
   if (q.options) {
-    const o = document.createElement("div");
-    o.className = "opts";
-    o.textContent = q.options.map((x, i) => `(${OPT[i]}) ${x}`).join("   ");
-    body.append(o);
+    body.append(el("div", { className: "opts", textContent: q.options.map((x, i) => `(${OPT[i]}) ${x}`).join("   ") }));
   }
-  const m = document.createElement("span");
-  m.className = "m";
-  m.textContent = num(q.marks);
-  row.append(n, body, m);
-  return row;
+  return el("div", { className: "pv-q" },
+    el("span", { className: "n", textContent: showNumber ? num(q.number) : "" }),
+    body,
+    el("span", { className: "m", textContent: num(q.marks) }),
+  );
 }
 
 $("again").addEventListener("click", () => {
@@ -488,9 +692,9 @@ $("again").addEventListener("click", () => {
 
 (async function init() {
   renderMarks();
+  updateSummary();
   try {
-    const r = await fetch("/api/meta");
-    meta = await r.json();
+    ({ data: meta } = await call("/api/meta"));
   } catch {
     showError("সার্ভার থেকে শ্রেণি ও বিষয়ের তালিকা আনা যায়নি। পাতাটি আবার খুলুন।");
     return;

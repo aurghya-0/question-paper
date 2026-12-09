@@ -14,7 +14,7 @@
   <main class="sheet">
     <header class="masthead">
       <h1>প্রশ্নপত্র তৈরি</h1>
-      <p class="lede">শ্রেণি, বিষয় আর অধ্যায় বেছে নিন। ছাপার উপযোগী প্রশ্নপত্র আর উত্তরসংকেত PDF হিসেবে পাবেন।</p>
+      <p class="lede">চারটি ধাপে প্রশ্নপত্র তৈরি করুন। ছাপার উপযোগী প্রশ্নপত্র আর উত্তরসংকেত PDF হিসেবে পাবেন।</p>
       <p class="who" id="who" hidden>প্রবেশ করেছেন: <span id="who-name"></span>। <button type="button" class="link" id="sign-out">বেরিয়ে যান</button></p>
     </header>
 
@@ -33,24 +33,48 @@
 
     <form id="form" novalidate>
       <fieldset class="step">
-        <legend><span class="num" aria-hidden="true">১</span>শ্রেণি</legend>
-        <div class="choices choices-class" id="classes"></div>
-        <p class="hint" id="board-name">পর্ষদ শ্রেণি অনুযায়ী ঠিক হবে।</p>
-        <fieldset class="semester-box" id="semester-box" hidden>
-          <legend class="sub-label">কোন পরীক্ষার জন্য</legend>
-          <div class="choices" id="semesters"></div>
+        <legend><span class="num" aria-hidden="true">১</span>শ্রেণি ও বিষয়</legend>
+        <div class="choices choices-class" id="classes" role="radiogroup" aria-label="শ্রেণি"></div>
+        <p class="hint" id="board-name">প্রথমে শ্রেণি বেছে নিন।</p>
+        <div class="choices subject-choices" id="subjects" role="radiogroup" aria-label="বিষয়"></div>
+      </fieldset>
+
+      <fieldset class="step">
+        <legend><span class="num" aria-hidden="true">২</span>পরীক্ষা ও নম্বর</legend>
+
+        <div class="semester-box" id="semester-box" hidden>
+          <div class="choices" id="semesters" role="radiogroup" aria-label="পরীক্ষা"></div>
           <p class="hint" id="semester-hint"></p>
-        </fieldset>
+        </div>
+
+        <div id="custom-marks">
+          <p class="sub-label" id="marks-label">পূর্ণমান</p>
+          <div class="choices" id="marks" role="radiogroup" aria-labelledby="marks-label"></div>
+          <label class="inline-field">
+            <span>সময়</span>
+            <select id="duration" name="duration"></select>
+          </label>
+        </div>
+        <p class="fixed-marks" id="semester-marks" hidden></p>
+
+        <section class="scheme" id="scheme" aria-labelledby="scheme-title" hidden>
+          <div class="scheme-head">
+            <h3 id="scheme-title">নম্বর বিভাজন</h3>
+            <span class="scheme-state" id="scheme-state"></span>
+          </div>
+          <ol class="scheme-list" id="scheme-list"></ol>
+          <p class="scheme-total" id="scheme-total" aria-live="polite"></p>
+          <div class="scheme-actions">
+            <button type="button" class="btn btn-line btn-small" id="scheme-edit" aria-expanded="false">বিভাজন বদলান</button>
+            <button type="button" class="link" id="scheme-add" hidden>বিভাগ যোগ করুন</button>
+            <button type="button" class="link" id="scheme-reset" hidden>আগের মতো করুন</button>
+          </div>
+        </section>
       </fieldset>
 
       <fieldset class="step">
-        <legend><span class="num" aria-hidden="true">২</span>বিষয়</legend>
-        <div class="choices" id="subjects"><p class="hint">আগে শ্রেণি বেছে নিন।</p></div>
-      </fieldset>
-
-      <fieldset class="step">
-        <legend><span class="num" aria-hidden="true">৩</span>প্রশ্ন কোন অংশ থেকে</legend>
-        <div class="choices">
+        <legend><span class="num" aria-hidden="true">৩</span>কোন অংশ থেকে প্রশ্ন</legend>
+        <div class="choices" role="radiogroup" aria-label="কোন অংশ থেকে প্রশ্ন">
           <label class="chip"><input type="radio" name="scope" value="topic" checked><span>নির্দিষ্ট অধ্যায়</span></label>
           <label class="chip"><input type="radio" name="scope" value="syllabus"><span>সম্পূর্ণ পাঠ্যক্রম</span></label>
         </div>
@@ -59,23 +83,11 @@
           <textarea id="topic" name="topic" rows="2" maxlength="300" placeholder="যেমন: গ্যাসের আচরণ" autocomplete="off"></textarea>
           <p class="hint">একাধিক অধ্যায় হলে কমা দিয়ে লিখুন।</p>
         </div>
-        <p class="hint" id="syllabus-hint" hidden>পুরো বছরের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে, বার্ষিক বা টেস্ট পরীক্ষার মতো।</p>
+        <p class="hint" id="syllabus-hint" hidden></p>
       </fieldset>
 
-      <fieldset class="step">
-        <legend><span class="num" aria-hidden="true">৪</span>পূর্ণমান ও সময়</legend>
-        <div id="custom-marks">
-          <div class="choices" id="marks"></div>
-          <label class="inline-field">
-            <span>সময়</span>
-            <select id="duration" name="duration"></select>
-          </label>
-        </div>
-        <p class="fixed-marks" id="semester-marks" hidden></p>
-      </fieldset>
-
-      <details class="more">
-        <summary>আরও বিকল্প</summary>
+      <details class="step step-optional" id="optional">
+        <summary><span class="num" aria-hidden="true">৪</span>ঐচ্ছিক তথ্য <span class="summary-note" id="optional-note">বিদ্যালয়, পরীক্ষার নাম, ভাষা</span></summary>
         <div class="more-body">
           <label class="field">
             <span>বিদ্যালয়ের নাম</span>
@@ -106,6 +118,7 @@
       <div class="error" id="error" role="alert" hidden></div>
 
       <div class="submit-bar">
+        <p class="summary" id="summary" aria-live="polite"></p>
         <button type="submit" class="btn btn-ink" id="submit">প্রশ্নপত্র তৈরি করুন</button>
       </div>
     </form>

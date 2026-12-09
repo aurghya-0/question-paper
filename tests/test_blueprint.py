@@ -17,7 +17,7 @@ def test_blueprint_always_adds_up(class_level):
 
 
 def test_prompt_contains_exact_counts():
-    text = boards.pattern_guidance(10, 40, "bn")
+    text = boards.pattern_guidance(boards.blueprint(10, 40, "bn"), 40)
     assert "Counted marks must total 40" in text
     assert '"attempt": 7' in text and "বিভাগ - ঘ" in text
 

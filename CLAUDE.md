@@ -62,6 +62,11 @@ sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, config
    all 1-mark MCQs; Sem 2/4 uses `WRITTEN_SEMESTER_PLAN` (2/3/5-mark, an estimate). `semester=None` = a school's
    own test. Official basis: notification L/PR/176/2024 and the Sem III HS 2027 routine L/PR/242/2026; the
    subject categories and the Sem 2/4 question mix are NOT official — keep them as data and say so.
+14. **Teachers can override the breakdown.** `GenerateRequest.blueprint` = list of `SectionSpec` (kind
+   mcq|very_short|short|long, marks_each, count, extra = "answer any count", or_questions); it must add up to
+   full marks (after the semester rule sets them), max 5 sections / 80 questions. `boards.plan_for()` picks the
+   teacher's plan or the default — use it everywhere a plan is needed (prompt and `_fit_to_blueprint`).
+   `GET /api/blueprint` returns the default for the form's editor, so the form never computes its own.
 
 ## Claude specifics
 - Model from `CLAUDE_MODEL` (default `claude-sonnet-5-5`), effort from `CLAUDE_EFFORT` (default `medium`).
@@ -85,9 +90,13 @@ sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, config
   circled in ballpoint blue (`--ink`). The circle is the one bold element; keep everything else quiet.
 - Fonts from Google Fonts: Tiro Bangla (headings), Anek Bangla (UI). Keep touch targets ≥ 44px, visible
   focus, `prefers-reduced-motion` respected. Only motion: the ink line while a paper is being written.
-- For Classes 11-12 the form offers the two semesters of that class or "অন্য পরীক্ষা"; with a semester, step ৪
-  shows the Council's fixed marks and time instead of the marks/time choices.
-- Class, subject, semester, scope, marks, time, school and exam names are remembered in `localStorage`; so is a running
+- Four steps: ১ শ্রেণি ও বিষয়; ২ পরীক্ষা ও নম্বর (semester for 11-12, marks/time or the Council's fixed values,
+  and the নম্বর বিভাজন shown like a paper's marks column, editable with +/− steppers and a live total); ৩ কোন অংশ
+  থেকে প্রশ্ন; ৪ ঐচ্ছিক তথ্য (collapsed). The sticky bar shows a one-line summary of the paper above the button.
+- The breakdown editor updates rows in place (keeps focus). A custom breakdown survives a change of full marks
+  (shown as a mismatch) but not of class/semester; it is saved per class|marks|semester in `localStorage`.
+- Class, subject, semester, scope, marks, time, school, exam name and a custom breakdown are remembered in
+  `localStorage`; so is a running
   job (`qp-job-v1`), so a reload resumes polling.
 - Shows a sign-in screen when `/api/session` says so, or on any 401. The result shows the approximate API cost.
 
