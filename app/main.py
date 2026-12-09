@@ -1,5 +1,7 @@
 import asyncio
+import json
 import logging
+import shutil
 import subprocess
 import time
 from contextlib import asynccontextmanager
@@ -7,7 +9,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from app import accounts, auth, boards, db, jobs
 from app.config import get_settings
@@ -16,7 +18,9 @@ from app.llm.base import GenerationError
 from app.models import GenerateRequest
 from app.pricing import estimate_cost
 from app.ratelimit import RateLimiter
+from app import storage as storage_mod
 from app.render import RenderError, render_paper
+from app.storage import get_storage
 
 log = logging.getLogger(__name__)
 
@@ -178,13 +182,39 @@ async def _run_job(job_id: str, job_path: Path, req: GenerateRequest, owner: int
         status.update(status="failed", finished=time.time(), error="প্রশ্নপত্র তৈরির সময় সার্ভারে সমস্যা হয়েছে।")
     finally:
         limiter.release()
+
+    result = status.get("result") or {}
+    stored = False
+    storage = get_storage()
+    if status["status"] == "done" and storage is not None:
+        try:
+            await run_in_threadpool(storage_mod.upload_job, storage, owner, job_id, job_path, _file_title(req, job_id))
+            stored = True
+        except Exception:
+            # The paper is still served from the local folder until JOB_TTL_HOURS; only the long-term copy is lost.
+            log.exception("could not upload job %s to R2", job_id)
     jobs.write_status(job_path, status)
-    cost = (status.get("result") or {}).get("cost", {}).get("usd")
+
+    paper = result.get("paper") or {}
     try:
-        await run_in_threadpool(db.log_paper, job_id, owner, req.class_level, req.subject, req.full_marks,
-                                req.semester, status["status"], cost)
+        await run_in_threadpool(
+            lambda: db.log_paper(
+                job_id, owner, req.class_level, req.subject, req.full_marks, req.semester, status["status"],
+                (result.get("cost") or {}).get("usd"),
+                topic=paper.get("topic") or req.topic, scope=req.scope, language=paper.get("language"),
+                duration_minutes=req.duration_minutes,
+                question_count=sum(len(s["questions"]) for s in paper.get("sections", [])) or None,
+                has_key=bool(result.get("key_url")), stored=stored,
+            )
+        )
     except Exception:
         log.exception("could not log paper %s", job_id)
+
+
+def _file_title(req: GenerateRequest, job_id: str) -> str:
+    """ASCII base name for stored files, e.g. class10-physical_science-sem3-2026-12-09."""
+    sem = f"-sem{req.semester}" if req.semester else ""
+    return f"class{req.class_level}-{req.subject}{sem}-{time.strftime('%Y-%m-%d')}-{job_id[:6]}"
 
 
 async def _generate(req: GenerateRequest, job_id: str, job_path: Path) -> dict:
@@ -205,29 +235,70 @@ async def _generate(req: GenerateRequest, job_id: str, job_path: Path) -> dict:
         log.error("render failed for job %s: %s", job_id, e)
         raise JobFailure("প্রশ্নপত্র লেখা হয়েছে, কিন্তু PDF বানানো যায়নি। আবার চেষ্টা করুন।") from e
 
+    return _result_payload(job_id, paper.model_dump(mode="json"), cost, req.include_answer_key)
+
+
+def _result_payload(job_id: str, paper: dict, cost: dict | None, has_key: bool) -> dict:
     base = f"/api/papers/{job_id}"
     return {
         "model": get_settings().claude_model,
         "paper_url": f"{base}/paper.pdf",
-        "key_url": f"{base}/key.pdf" if req.include_answer_key else None,
+        "key_url": f"{base}/key.pdf" if has_key else None,
         "json_url": f"{base}/paper.json",
-        "paper": paper.model_dump(mode="json"),
+        "paper": paper,
         "cost": cost,
     }
 
 
-def _own_job(job_id: str, user: db.User | None) -> tuple[Path, dict]:
-    """The job's folder and status, if it exists and belongs to this user (404 otherwise, never 403)."""
+NOT_FOUND = "প্রশ্নপত্রটি পাওয়া যায়নি বা মুছে ফেলা হয়েছে।"
+
+
+def _owner_id(user: db.User | None) -> int | None:
+    return user.id if user else None
+
+
+def _find_paper(job_id: str, user: db.User | None) -> tuple[Path | None, dict | None, dict | None]:
+    """(local folder, local status, database row) of a paper owned by this user; 404 otherwise (never 403).
+
+    Recent papers have a local folder (until JOB_TTL_HOURS); older ones only a database row and files in R2."""
+    if not jobs.valid_job_id(job_id):
+        raise HTTPException(404, NOT_FOUND)
     d = jobs.job_dir(job_id)
     status = jobs.read_status(d) if d else None
-    if d is None or status is None or status.get("owner") != (user.id if user else None):
-        raise HTTPException(404, "প্রশ্নপত্রটি পাওয়া যায়নি বা মেয়াদ শেষ হয়ে গেছে।")
-    return d, status
+    row = db.get_paper(job_id)
+    owner = _owner_id(user)
+    if status is not None and status.get("owner") == owner:
+        return d, status, row
+    if row is not None and row["user_id"] == owner and status is None:
+        return None, None, row
+    raise HTTPException(404, NOT_FOUND)
+
+
+@app.get("/api/papers")
+def list_my_papers(limit: int = Query(default=30, ge=1, le=100), offset: int = Query(default=0, ge=0),
+                   user: db.User | None = Depends(auth.current_user)):
+    """The signed-in teacher's finished papers, newest first (for the "আমার প্রশ্নপত্র" page)."""
+    rows, total = db.list_papers(_owner_id(user), limit, offset)
+    local_until = time.time() - get_settings().job_ttl_hours * 3600
+    papers = [
+        {
+            "job_id": r["job_id"], "created_at": r["created_at"], "class_level": r["class_level"],
+            "subject": r["subject"], "semester": r["semester"], "topic": r["topic"], "scope": r["scope"],
+            "full_marks": r["full_marks"], "duration_minutes": r["duration_minutes"],
+            "question_count": r["question_count"], "has_key": bool(r["has_key"]),
+            # Available if stored in R2, or still in the local folder.
+            "available": bool(r["stored"]) or (r["created_at"] > local_until and jobs.job_dir(r["job_id"]) is not None),
+        }
+        for r in rows
+    ]
+    return {"papers": papers, "total": total, "storage": get_storage() is not None}
 
 
 @app.get("/api/papers/{job_id}")
 def job_status(job_id: str, user: db.User | None = Depends(auth.current_user)):
-    d, status = _own_job(job_id, user)
+    d, status, row = _find_paper(job_id, user)
+    if status is None:   # an older paper: rebuild the result from the database row and the stored JSON
+        return _stored_result(job_id, row)
     state = status.get("status")
     if state == "pending" and job_id not in RUNNING:
         state = "failed"  # the server restarted while this paper was being written
@@ -244,12 +315,58 @@ def job_status(job_id: str, user: db.User | None = Depends(auth.current_user)):
     return out
 
 
+def _stored_result(job_id: str, row: dict) -> dict:
+    storage = get_storage()
+    if row["status"] != "done" or not row["stored"] or storage is None:
+        raise HTTPException(404, NOT_FOUND)
+    try:
+        paper = json.loads(storage.read(storage_mod.object_key(row["user_id"], job_id, "paper.json")))
+    except Exception as e:
+        log.exception("could not read paper.json of %s from R2", job_id)
+        raise HTTPException(502, "সংরক্ষিত প্রশ্নপত্রটি এখন খোলা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।") from e
+    s = get_settings()
+    cost = None if row["cost_usd"] is None else {
+        "usd": row["cost_usd"], "inr": round(row["cost_usd"] * s.usd_to_inr, 2), "api_calls": 1,
+        "input_tokens": None, "output_tokens": None,
+    }
+    return {"job_id": job_id, "status": "done", "elapsed_seconds": None,
+            **_result_payload(job_id, paper, cost, bool(row["has_key"]))}
+
+
 @app.get("/api/papers/{job_id}/{name}")
 def download(job_id: str, name: str, user: db.User | None = Depends(auth.current_user)):
-    if name not in {"paper.pdf", "key.pdf", "paper.json"}:
+    """Open a paper's PDF (or JSON): from the local folder if it's still there, else via a short-lived R2 link."""
+    if name not in storage_mod.STORED_FILES:
         raise HTTPException(404)
-    d, _ = _own_job(job_id, user)
-    if not (d / name).is_file():
-        raise HTTPException(404, "প্রশ্নপত্রটি পাওয়া যায়নি বা মেয়াদ শেষ হয়ে গেছে।")
-    media = "application/json" if name.endswith(".json") else "application/pdf"
-    return FileResponse(d / name, media_type=media, filename=f"{job_id[:8]}-{name}")
+    d, status, row = _find_paper(job_id, user)
+    if d is not None and (d / name).is_file():
+        media = storage_mod.STORED_FILES[name]
+        return FileResponse(d / name, media_type=media, filename=f"{job_id[:8]}-{name}",
+                            content_disposition_type="inline")
+    storage = get_storage()
+    if row is None or not row["stored"] or storage is None or (name == "key.pdf" and not row["has_key"]):
+        raise HTTPException(404, NOT_FOUND)
+    url = storage.url(storage_mod.object_key(row["user_id"], job_id, name), get_settings().r2_url_seconds)
+    return RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
+
+
+@app.delete("/api/papers/{job_id}")
+def delete_paper(job_id: str, user: db.User | None = Depends(auth.current_user)):
+    """A teacher removes one of their papers: local files, the R2 copy and the history entry (the cost stays in
+    the admin's totals)."""
+    if job_id in RUNNING:
+        raise HTTPException(409, "এই প্রশ্নপত্রটি এখনও তৈরি হচ্ছে।")
+    d, status, row = _find_paper(job_id, user)
+    storage = get_storage()
+    if row is not None and row["stored"] and storage is not None:
+        try:
+            storage.delete([storage_mod.object_key(row["user_id"], job_id, n) for n in storage_mod.STORED_FILES])
+        except Exception as e:
+            log.exception("could not delete %s from R2", job_id)
+            raise HTTPException(502, "প্রশ্নপত্রটি এখন মোছা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।") from e
+    if d is not None:
+        shutil.rmtree(d, ignore_errors=True)
+    if row is not None:
+        db.mark_paper_deleted(job_id)
+    log.info("paper %s deleted by %s", job_id, _owner_id(user))
+    return {"deleted": True}

@@ -75,7 +75,7 @@ def test_generate_poll_and_download(client, monkeypatch):
         pdf = client.get(url)
         assert pdf.status_code == 200
         assert pdf.content.startswith(b"%PDF")
-        assert "attachment" in pdf.headers["content-disposition"]
+        assert pdf.headers["content-disposition"].startswith("inline")   # opens in the browser's PDF viewer
     assert main.app.state.limiter.in_flight == 0
 
 

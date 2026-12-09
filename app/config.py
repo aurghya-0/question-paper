@@ -39,6 +39,16 @@ class Settings(BaseSettings):
     daily_paper_limit: int = 300
     max_concurrent_generations: int = 4
 
+    # Cloudflare R2 (S3-compatible) for keeping generated papers (app/storage.py). All empty = local files only,
+    # kept for JOB_TTL_HOURS. R2_ENDPOINT overrides the default https://<account>.r2.cloudflarestorage.com
+    # (e.g. for an EU-jurisdiction bucket: https://<account>.eu.r2.cloudflarestorage.com).
+    r2_account_id: str = ""
+    r2_access_key_id: str = ""
+    r2_secret_access_key: str = ""
+    r2_bucket: str = ""
+    r2_endpoint: str = ""
+    r2_url_seconds: int = 300   # lifetime of the presigned links teachers are redirected to
+
     typst_bin: str = "typst"
     typst_timeout_seconds: int = 30
     output_dir: Path = ROOT_DIR / "output"

@@ -678,4 +678,16 @@ summary:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
 .user-usage { margin: .375rem 0 0; font-size: .9375rem; color: var(--pencil); }
 .user-actions { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: .25rem; }
 
+/* ---------- history ("আমার প্রশ্নপত্র") ---------- */
+
+.paper-list { list-style: none; margin: .75rem 0 1rem; padding: 0; display: grid; gap: .75rem; }
+.paper-card strong { font-size: 1.0625rem; }
+.paper-topic { margin: .125rem 0 0; color: var(--graphite); }
+.paper-card .user-actions { gap: 0 1.125rem; }
+.paper-card .user-actions a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.paper-delete { color: #A3212B; margin-left: auto; }
+.paper-gone { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .9375rem; }
+.pdf-hint { margin: .75rem 0 0; }
+a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .25em; }
+
 [hidden] { display: none !important; }

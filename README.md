@@ -26,6 +26,8 @@ Claude for the questions, checks them, and returns a print-ready **question pape
   options, answers that aren't among the options, and placeholder text. It fixes simple mark arithmetic itself
   and gives the model one chance to repair anything else.
 - **Mobile-first web form** in Bengali, styled like a WB answer script.
+- **Every paper kept.** With Cloudflare R2 configured, generated papers are stored in a private bucket; teachers
+  reopen, view or delete them any time from **আমার প্রশ্নপত্র**.
 - **Teacher accounts.** Teachers log in with their mobile number and a password. The admin adds teachers on the
   site, resets forgotten passwords, turns accounts off, and sees each teacher's paper count and API cost.
 - **Rate limits** per teacher and a **daily cap** to keep API spend in check.
@@ -93,6 +95,7 @@ All settings come from environment variables or `.env` (see [.env.example](.env.
 | `DAILY_PAPER_LIMIT` | `300` | Papers per day across everyone (resets at midnight IST). |
 | `MAX_CONCURRENT_GENERATIONS` | `4` | Papers generated at the same time. |
 | `USD_TO_INR` | `88` | Exchange rate for the rupee cost shown to teachers. |
+| `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | empty | Cloudflare R2 bucket for keeping papers. Empty = papers last `JOB_TTL_HOURS`. |
 | `JOB_TTL_HOURS` | `24` | Generated PDFs are deleted after this long. |
 
 Set any limit to `0` to turn it off.
@@ -150,6 +153,16 @@ Production checklist:
 4. Keep `/app/data` (accounts) and `/app/output` (papers) on persistent storage, and back up `/app/data`.
 
 A small VPS (1 vCPU, 1 GB RAM) is enough, since the heavy work happens at Anthropic.
+
+### Keeping papers in Cloudflare R2
+
+1. In the Cloudflare dashboard open **R2**, create a bucket (e.g. `question-papers`). Keep it private.
+2. Under **R2 → Manage API tokens**, create a token with **Object Read & Write**, scoped to that bucket.
+3. Copy the **Access Key ID**, **Secret Access Key** and your **Account ID** into `.env`:
+   `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Then run `sudo ./deploy.sh` again.
+
+Teachers never get bucket URLs: the app checks the paper is theirs and redirects to a link that expires after
+five minutes. A paper is a few hundred KB, so storage costs are negligible.
 
 ## Cost
 

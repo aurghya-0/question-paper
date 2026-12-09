@@ -41,6 +41,18 @@ CREATE TABLE IF NOT EXISTS papers (
 CREATE INDEX IF NOT EXISTS papers_user ON papers(user_id, created_at);
 """
 
+# Columns added after the first release; init_db() adds any that an existing database lacks.
+PAPER_COLUMNS = {
+    "topic": "TEXT",
+    "scope": "TEXT",
+    "language": "TEXT",
+    "duration_minutes": "INTEGER",
+    "question_count": "INTEGER",
+    "has_key": "INTEGER NOT NULL DEFAULT 0",
+    "stored": "INTEGER NOT NULL DEFAULT 0",     # files uploaded to R2
+    "deleted": "INTEGER NOT NULL DEFAULT 0",    # removed by the teacher (row kept for the admin's cost totals)
+}
+
 
 @dataclass
 class User:
@@ -82,6 +94,10 @@ def init_db() -> None:
     with connect() as c:
         c.execute("PRAGMA journal_mode = WAL")
         c.executescript(SCHEMA)
+        have = {row["name"] for row in c.execute("PRAGMA table_info(papers)")}
+        for name, decl in PAPER_COLUMNS.items():
+            if name not in have:
+                c.execute(f"ALTER TABLE papers ADD COLUMN {name} {decl}")
 
 
 def _user(row: sqlite3.Row | None) -> User | None:
@@ -171,10 +187,39 @@ def list_users_with_usage() -> list[dict]:
 # ---------- paper log ----------
 
 def log_paper(job_id: str, user_id: int | None, class_level: int, subject: str, full_marks: int,
-              semester: int | None, status: str, cost_usd: float | None) -> None:
+              semester: int | None, status: str, cost_usd: float | None, **extra) -> None:
+    """Record a finished (or failed) paper. extra: any of PAPER_COLUMNS (topic, question_count, stored, ...)."""
+    unknown = set(extra) - set(PAPER_COLUMNS)
+    if unknown:
+        raise ValueError(f"unknown paper fields {unknown}")
+    cols = ["job_id", "user_id", "created_at", "class_level", "subject", "full_marks", "semester", "status",
+            "cost_usd", *extra]
+    values = [job_id, user_id, time.time(), class_level, subject, full_marks, semester, status, cost_usd,
+              *(int(v) if isinstance(v, bool) else v for v in extra.values())]
     with connect() as c:
         c.execute(
-            "INSERT OR REPLACE INTO papers (job_id, user_id, created_at, class_level, subject, full_marks, semester, "
-            "status, cost_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (job_id, user_id, time.time(), class_level, subject, full_marks, semester, status, cost_usd),
+            f"INSERT OR REPLACE INTO papers ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", values
         )
+
+
+def get_paper(job_id: str) -> dict | None:
+    with connect() as c:
+        row = c.execute("SELECT * FROM papers WHERE job_id = ? AND deleted = 0", (job_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def list_papers(user_id: int | None, limit: int = 30, offset: int = 0) -> tuple[list[dict], int]:
+    """A user's finished papers, newest first, and how many there are in total."""
+    where = "status = 'done' AND deleted = 0 AND " + ("user_id = ?" if user_id is not None else "user_id IS NULL")
+    args = (user_id,) if user_id is not None else ()
+    with connect() as c:
+        total = c.execute(f"SELECT COUNT(*) FROM papers WHERE {where}", args).fetchone()[0]
+        rows = c.execute(
+            f"SELECT * FROM papers WHERE {where} ORDER BY created_at DESC LIMIT ? OFFSET ?", (*args, limit, offset)
+        ).fetchall()
+    return [dict(r) for r in rows], total
+
+
+def mark_paper_deleted(job_id: str) -> None:
+    with connect() as c:
+        c.execute("UPDATE papers SET deleted = 1, stored = 0 WHERE job_id = ?", (job_id,))

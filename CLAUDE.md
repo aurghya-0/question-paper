@@ -70,6 +70,15 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
    all 1-mark MCQs; Sem 2/4 uses `WRITTEN_SEMESTER_PLAN` (2/3/5-mark, an estimate). `semester=None` = a school's
    own test. Official basis: notification L/PR/176/2024 and the Sem III HS 2027 routine L/PR/242/2026; the
    subject categories and the Sem 2/4 question mix are NOT official — keep them as data and say so.
+15. **Papers are kept in Cloudflare R2** (`app/storage.py`) when `R2_*` is set: after a job finishes, paper.pdf,
+   key.pdf and paper.json go to `papers/<user id|anon>/<job id>/` in a private bucket (Content-Type and an inline,
+   ASCII Content-Disposition set on upload). The `papers` table records topic, marks, question count, `stored`,
+   `deleted`. `GET /api/papers` = the teacher's history; `GET /api/papers/{id}` reopens an old paper from its row +
+   paper.json in R2; `/api/papers/{id}/{file}` serves the local copy if present, else 302s to a presigned URL
+   (`R2_URL_SECONDS`, default 300) after the ownership check; `DELETE` removes R2 + local copy and marks the row
+   deleted (kept for the admin's cost totals). A failed upload never fails the paper (local copy until
+   `JOB_TTL_HOURS`). New `papers` columns are added by `db.init_db()` on startup (in-place migration).
+   Tests use a fake storage (`tests/test_storage.py`); the boto3 client is checked offline with botocore's Stubber.
 14. **Teachers can override the breakdown.** `GenerateRequest.blueprint` = list of `SectionSpec` (kind
    mcq|very_short|short|long, marks_each, count, extra = "answer any count", or_questions); it must add up to
    full marks (after the semester rule sets them), max 5 sections / 80 questions. `boards.plan_for()` picks the
@@ -90,7 +99,8 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 ## Config (`.env`, see `.env.example`)
 `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `AUTH_REQUIRED`, `DATABASE_PATH`, `SECRET_KEY`, `SESSION_DAYS`,
 `LOGIN_ATTEMPTS_PER_15_MIN`, `PRICE_*_PER_MTOK`, `USD_TO_INR`, `RATE_LIMIT_PER_IP_PER_HOUR`, `DAILY_PAPER_LIMIT`,
-`MAX_CONCURRENT_GENERATIONS`, `TYPST_BIN`, `OUTPUT_DIR`, `JOB_TTL_HOURS`, `TYPST_TIMEOUT_SECONDS`. Never commit `.env`; never expose keys to the frontend.
+`MAX_CONCURRENT_GENERATIONS`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT`,
+`R2_URL_SECONDS`, `TYPST_BIN`, `OUTPUT_DIR`, `JOB_TTL_HOURS`, `TYPST_TIMEOUT_SECONDS`. Never commit `.env`; never expose keys to the frontend.
 
 ## Frontend (`static/`: index.html, app.css, app.js — no build step)
 - Mobile first, Bengali UI (polite আপনি forms). Served at `/` by FastAPI; data from `/api/meta`, `POST /api/papers`.
@@ -109,7 +119,8 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 - Views: sign-in (mobile + password), password change (forced after a temporary password), admin "শিক্ষক
   পরিচালনা" (add teacher, reset password, on/off, role, usage), and the form/working/result. `showView()` switches
   them; any 401 shows sign-in, any 403 for a temporary password shows the password change. The result shows the
-  approximate API cost.
+  approximate API cost. "আমার প্রশ্নপত্র" (history view) lists earlier papers with open / PDF / delete; PDFs open
+  in a new tab (inline) rather than downloading.
 
 ## Conventions
 - Type hints everywhere; async route handlers; the generator is async.

@@ -18,6 +18,10 @@ def new_job_dir() -> tuple[str, Path]:
     return job_id, path
 
 
+def valid_job_id(job_id: str) -> bool:
+    return bool(_JOB_ID.match(job_id))
+
+
 def job_dir(job_id: str) -> Path | None:
     """Resolve a job id from a URL. Only server-generated ids are accepted."""
     if not _JOB_ID.match(job_id):

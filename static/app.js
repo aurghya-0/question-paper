@@ -560,16 +560,21 @@ async function pollJob(job) {
 
 // ---------- views and accounts ----------
 
-const VIEWS = ["signin", "password-view", "admin", "form", "working", "result"];
+const VIEWS = ["signin", "password-view", "admin", "history", "form", "working", "result"];
 let me = null;            // the signed-in user ({id, name, mobile, role, must_change_password}) or null
+let authRequired = true;  // from /api/session
 
 function showView(id) {
   for (const v of VIEWS) $(v).hidden = v !== id;
   const onForm = ["form", "working", "result"].includes(id);
   document.querySelector(".lede").hidden = id !== "form";
-  $("who").hidden = !me || id === "signin";
+  // The nav is shown when signed in, or when sign-in is off (then only "আমার প্রশ্নপত্র").
+  $("who").hidden = id === "signin" || id === "password-view" && me?.must_change_password || (!me && authRequired);
+  $("who-line").hidden = !me;
+  $("open-history").hidden = id === "history";
   $("open-admin").hidden = !me || me.role !== "admin" || id === "admin";
   $("open-password").hidden = !me || id === "password-view";
+  $("sign-out").hidden = !me;
   if (!onForm) window.scrollTo({ top: 0 });
 }
 
@@ -804,17 +809,109 @@ $("add-form").addEventListener("submit", async (e) => {
 });
 
 $("open-admin").addEventListener("click", openAdmin);
+
+// ----- "আমার প্রশ্নপত্র": earlier papers -----
+
+const paperPages = { offset: 0, pageSize: 20 };
+
+function subjectName(classLevel, key) {
+  const entry = meta?.classes.find((c) => c.class_level === classLevel);
+  return entry?.subjects.find((s) => s.key === key)?.bn || key;
+}
+
+async function openHistory() {
+  showView("history");
+  paperPages.offset = 0;
+  $("paper-list").replaceChildren();
+  await loadPapers();
+}
+
+async function loadPapers() {
+  const err = $("history-error");
+  err.hidden = true;
+  let res, data;
+  try {
+    ({ res, data } = await call(`/api/papers?limit=${paperPages.pageSize}&offset=${paperPages.offset}`));
+  } catch { return showMessage(err, "সার্ভারে পৌঁছানো যায়নি।"); }
+  if (handleAuthStatus(res)) return;
+  if (!res.ok) return showMessage(err, "তালিকা আনা যায়নি।");
+  paperPages.offset += data.papers.length;
+  $("history-note").textContent = !data.total
+    ? "এখনও কোনো প্রশ্নপত্র তৈরি করেননি।"
+    : `মোট ${bn(data.total)}টি প্রশ্নপত্র, নতুনগুলি আগে।` +
+      (data.storage ? "" : " সার্ভারে দীর্ঘমেয়াদি সংরক্ষণ চালু নেই, তাই প্রতিটি প্রশ্নপত্র তৈরির পর ২৪ ঘণ্টা খোলা যায়।");
+  $("paper-list").append(...data.papers.map(paperCard));
+  $("history-more").hidden = paperPages.offset >= data.total;
+}
+
+function paperCard(p) {
+  const title = `${CLASS_NAMES[p.class_level]} শ্রেণি, ${subjectName(p.class_level, p.subject)}` +
+    (p.semester ? `, ${SEMESTER_NAMES[p.semester]} সেমিস্টার` : "");
+  const facts = [`পূর্ণমান ${bn(p.full_marks)}`];
+  if (p.question_count) facts.push(`${bn(p.question_count)}টি প্রশ্ন`);
+  facts.push(fmtDate(p.created_at));
+
+  const actions = el("div", { className: "user-actions" });
+  const card = el("li", { className: `user-card paper-card${p.available ? "" : " inactive"}` },
+    el("strong", { textContent: title }),
+    el("p", { className: "paper-topic", textContent: p.topic || "" }),
+    el("p", { className: "user-usage", textContent: facts.join(", ") + "।" }),
+    actions,
+  );
+  const add = (node) => actions.append(node);
+  if (p.available) {
+    const open = el("button", { type: "button", className: "link", textContent: "খুলুন" });
+    open.addEventListener("click", () => reopen(p.job_id));
+    add(open);
+    add(el("a", { className: "link", href: `/api/papers/${p.job_id}/paper.pdf`, target: "_blank", rel: "noopener",
+      textContent: "প্রশ্নপত্র (PDF)" }));
+    if (p.has_key) {
+      add(el("a", { className: "link", href: `/api/papers/${p.job_id}/key.pdf`, target: "_blank", rel: "noopener",
+        textContent: "উত্তরসংকেত (PDF)" }));
+    }
+  } else {
+    add(el("span", { className: "paper-gone", textContent: "ফাইলগুলি আর নেই।" }));
+  }
+  const del = el("button", { type: "button", className: "link paper-delete", textContent: "মুছুন" });
+  del.setAttribute("aria-label", `${title}: মুছুন`);
+  del.addEventListener("click", async () => {
+    if (!confirm(`${title} প্রশ্নপত্রটি মুছে ফেলবেন? এটি আর ফেরত আনা যাবে না।`)) return;
+    const { res, data } = await call(`/api/papers/${p.job_id}`, { method: "DELETE" });
+    if (handleAuthStatus(res)) return;
+    if (!res.ok) return showMessage($("history-error"), data?.detail || "মোছা যায়নি।");
+    card.remove();
+    paperPages.offset = Math.max(0, paperPages.offset - 1);
+  });
+  add(del);
+  return card;
+}
+
+async function reopen(jobId) {
+  let res, data;
+  try { ({ res, data } = await call(`/api/papers/${jobId}`)); } catch {
+    return showMessage($("history-error"), "সার্ভারে পৌঁছানো যায়নি।");
+  }
+  if (handleAuthStatus(res)) return;
+  if (!res.ok || data.status !== "done") {
+    return showMessage($("history-error"), data?.detail || "প্রশ্নপত্রটি খোলা যায়নি।");
+  }
+  showResult(data);
+}
+
+$("open-history").addEventListener("click", openHistory);
+$("result-history").addEventListener("click", openHistory);
+$("history-back").addEventListener("click", () => showView("form"));
+$("history-more").addEventListener("click", loadPapers);
 $("admin-back").addEventListener("click", () => showView("form"));
 
 // ---------- result ----------
 
 function showResult(data) {
   const p = data.paper;
-  const subj = subjectInfo();
   const questions = p.sections.reduce((n, s) => n + s.questions.length, 0);
   $("result-meta").textContent =
     `${CLASS_NAMES[p.class_level]} শ্রেণি${p.semester ? `, ${SEMESTER_NAMES[p.semester]} সেমিস্টার` : ""}, ` +
-    `${subj ? subj.bn : p.subject} (${p.topic})। ` +
+    `${p.subject} (${p.topic})। ` +
     `পূর্ণমান ${bn(p.full_marks)}, সময় ${durationLabel(p.duration_minutes)}, ${bn(questions)}টি প্রশ্ন।`;
 
   const cost = data.cost;
@@ -898,6 +995,7 @@ $("again").addEventListener("click", () => {
 
   let session = { auth_required: false, signed_in: true, user: null };
   try { ({ data: session } = await call("/api/session")); } catch { /* treat as signed in; API calls will say otherwise */ }
+  authRequired = session?.auth_required !== false;
   if (session?.auth_required && !session.signed_in) return showSignIn();
   setMe(session?.user);
   showApp();
