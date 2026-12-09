@@ -95,7 +95,8 @@ function renderSubjects() {
   const previous = checked("subject") || saved.subject;
   $("subjects").replaceChildren(...entry.subjects.map((s) => chip("subject", s.key, s.bn)));
   if (previous) check("subject", previous);
-  $("board-name").textContent = `${CLASS_NAMES[entry.class_level]} শ্রেণি, ${BOARD_NAMES[entry.board]}। এবার বিষয় বেছে নিন।`;
+  $("board-name").textContent = `${CLASS_NAMES[entry.class_level]} শ্রেণি, ${BOARD_NAMES[entry.board]}।` +
+    (checked("subject") ? "" : " এবার বিষয় বেছে নিন।");
   renderSemesters(entry);
 }
 
@@ -358,7 +359,26 @@ function applyScope() {
   updateSummary();
 }
 
+function updateProgress() {
+  const ready = !!(classEntry() && subjectInfo());
+  for (const id of ["step-exam", "step-source", "optional"]) {
+    $(id).classList.toggle("locked", !ready);
+    $(id).inert = !ready;
+  }
+  $("locked-hint").hidden = ready;
+  const entry = classEntry();
+  if (entry) {
+    $("board-name").textContent = `${CLASS_NAMES[entry.class_level]} শ্রেণি, ${BOARD_NAMES[entry.board]}।` +
+      (ready ? "" : " এবার বিষয় বেছে নিন।");
+  }
+  const topicOk = checked("scope") === "syllabus" || $("topic").value.trim().length >= 2;
+  $("step-class").classList.toggle("done", ready);
+  $("step-exam").classList.toggle("done", ready && !!fullMarks() && !schemeProblem());
+  $("step-source").classList.toggle("done", ready && topicOk);
+}
+
 function updateSummary() {
+  updateProgress();
   const entry = classEntry();
   const subject = subjectInfo();
   const sem = currentSemester();
@@ -381,6 +401,8 @@ function updateOptionalNote() {
   if (!$("key").checked) bits.push("উত্তরসংকেত ছাড়া");
   $("optional-note").textContent = bits.length ? bits.join(", ") : "বিদ্যালয়, পরীক্ষার নাম, ভাষা";
 }
+
+$("topic").addEventListener("input", updateProgress);
 
 // ---------- restore and react ----------
 
@@ -474,8 +496,9 @@ const POLL_MS = 3000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let timer = null;
 
-function setWorking(on, startedAt = Date.now(), marks = fullMarks() || 40) {
+function setWorking(on, startedAt = Date.now(), marks = fullMarks() || 40, what = null) {
   showView(on ? "working" : "form");
+  if (on) $("working-what").textContent = what || $("summary").textContent;
   $("submit").disabled = on;
   clearInterval(timer);
   if (on) {
@@ -528,13 +551,14 @@ $("form").addEventListener("submit", async (e) => {
   if (res.status === 401 || res.status === 403) { setWorking(false); handleAuthStatus(res); return; }
   if (res.status !== 202 || !data?.job_id) { setWorking(false); return showRequestError(res, data); }
 
-  const job = { id: data.job_id, started: Date.now(), marks: fullMarks() || body.full_marks };
+  const job = { id: data.job_id, started: Date.now(), marks: fullMarks() || body.full_marks,
+                what: $("summary").textContent };
   saveJob(job);
   pollJob(job);
 });
 
 async function pollJob(job) {
-  setWorking(true, job.started, job.marks);
+  setWorking(true, job.started, job.marks, job.what);
   let networkErrors = 0;
   for (;;) {
     await sleep(POLL_MS);
@@ -564,23 +588,34 @@ const VIEWS = ["signin", "password-view", "admin", "history", "form", "working",
 let me = null;            // the signed-in user ({id, name, mobile, role, must_change_password}) or null
 let authRequired = true;  // from /api/session
 
+let formView = "form";     // which of form / working / result the "নতুন প্রশ্নপত্র" tab returns to
+
+const TAB_FOR_VIEW = { form: "tab-new", working: "tab-new", result: "tab-new", history: "open-history", admin: "open-admin" };
+
 function showView(id) {
   for (const v of VIEWS) $(v).hidden = v !== id;
   const onForm = ["form", "working", "result"].includes(id);
+  if (onForm) formView = id;
   document.querySelector(".lede").hidden = id !== "form";
-  // The nav is shown when signed in, or when sign-in is off (then only "আমার প্রশ্নপত্র").
-  $("who").hidden = id === "signin" || id === "password-view" && me?.must_change_password || (!me && authRequired);
-  $("who-line").hidden = !me;
-  $("open-history").hidden = id === "history";
-  $("open-admin").hidden = !me || me.role !== "admin" || id === "admin";
-  $("open-password").hidden = !me || id === "password-view";
-  $("sign-out").hidden = !me;
+  const forcedPassword = id === "password-view" && me?.must_change_password;
+  $("tabs").hidden = id === "signin" || forcedPassword;
+  $("account").hidden = !me || id === "signin";
+  $("account").open = false;
+  $("open-admin").hidden = !me || me.role !== "admin";
+  for (const tabId of ["tab-new", "open-history", "open-admin"]) {
+    const active = TAB_FOR_VIEW[id] === tabId;
+    $(tabId).classList.toggle("active", active);
+    if (active) $(tabId).setAttribute("aria-current", "page"); else $(tabId).removeAttribute("aria-current");
+  }
   if (!onForm) window.scrollTo({ top: 0 });
 }
 
 function setMe(user) {
   me = user || null;
-  if (me) $("who-name").textContent = me.name;
+  if (!me) return;
+  $("who-name").textContent = me.name;
+  $("who-mobile").textContent = bn(me.mobile);
+  $("who-initial").textContent = [...me.name.trim()][0] || "?";
 }
 
 function showSignIn() {
@@ -836,6 +871,7 @@ async function loadPapers() {
   if (handleAuthStatus(res)) return;
   if (!res.ok) return showMessage(err, "তালিকা আনা যায়নি।");
   paperPages.offset += data.papers.length;
+  $("history-start").hidden = data.total > 0;
   $("history-note").textContent = !data.total
     ? "এখনও কোনো প্রশ্নপত্র তৈরি করেননি।"
     : `মোট ${bn(data.total)}টি প্রশ্নপত্র, নতুনগুলি আগে।` +
@@ -899,10 +935,13 @@ async function reopen(jobId) {
 }
 
 $("open-history").addEventListener("click", openHistory);
+$("tab-new").addEventListener("click", () => showView(formView));
+$("history-start").addEventListener("click", () => showView("form"));
+document.addEventListener("click", (e) => {   // close the account menu when tapping elsewhere
+  if ($("account").open && !$("account").contains(e.target)) $("account").open = false;
+});
 $("result-history").addEventListener("click", openHistory);
-$("history-back").addEventListener("click", () => showView("form"));
 $("history-more").addEventListener("click", loadPapers);
-$("admin-back").addEventListener("click", () => showView("form"));
 
 // ---------- result ----------
 

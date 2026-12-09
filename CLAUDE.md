@@ -93,7 +93,8 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 - Server-side refusal fallback on (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`).
 - System prompt is cached; keep it static (no dates or per-request text in it).
 - On a repair turn, echo the assistant `content` back unchanged (thinking blocks included).
-- Tests use a fake client — never call the paid API from `pytest`.
+- Tests use a fake client — never call the paid API from `pytest`. `tests/conftest.py` blanks the R2 settings and
+  the API key for every test, so a developer's real `.env` credentials are never used by the suite.
 - Sarvam AI was tried and dropped (Dec 2026): it ignored mark totals and returned "..." placeholders.
 
 ## Config (`.env`, see `.env.example`)
@@ -116,6 +117,11 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 - Class, subject, semester, scope, marks, time, school, exam name and a custom breakdown are remembered in
   `localStorage`; so is a running
   job (`qp-job-v1`), so a reload resumes polling.
+- Header: title + round account button (initial; menu with name, mobile, পাসওয়ার্ড বদলান, বেরিয়ে যান) and tabs
+  নতুন প্রশ্নপত্র | আমার প্রশ্নপত্র | শিক্ষক (admin only); `showView()` sets the active tab. Steps ২–৪ are dimmed and
+  `inert` until class + subject are chosen; a finished step's margin number is circled in ink (`.step.done`).
+- `/` is served with `?v=<content hash>` on app.css/app.js and `Cache-Control: no-cache`, so phones never mix a
+  new page with old cached assets after a deploy. Keep asset links as `/static/app.css` / `/static/app.js`.
 - Views: sign-in (mobile + password), password change (forced after a temporary password), admin "শিক্ষক
   পরিচালনা" (add teacher, reset password, on/off, role, usage), and the form/working/result. `showView()` switches
   them; any 401 shows sign-in, any 403 for a temporary password shows the password change. The result shows the

@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import logging
 import shutil
@@ -9,7 +10,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from app import accounts, auth, boards, db, jobs
 from app.config import get_settings
@@ -53,7 +54,13 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 @app.get("/", include_in_schema=False)
 def index():
-    return FileResponse(STATIC_DIR / "index.html", media_type="text/html")
+    """The page, with ?v=<content hash> on the CSS/JS links so phones never mix a new page with an old cached
+    stylesheet or script after a deploy. The page itself is never cached."""
+    html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    for asset in ("app.css", "app.js"):
+        digest = hashlib.sha256((STATIC_DIR / asset).read_bytes()).hexdigest()[:12]
+        html = html.replace(f'/static/{asset}"', f'/static/{asset}?v={digest}"')
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
 
 
 def _typst_version() -> str | None:

@@ -13,17 +13,24 @@
 <body>
   <main class="sheet">
     <header class="masthead">
-      <h1>প্রশ্নপত্র তৈরি</h1>
-      <p class="lede">চারটি ধাপে প্রশ্নপত্র তৈরি করুন। ছাপার উপযোগী প্রশ্নপত্র আর উত্তরসংকেত PDF হিসেবে পাবেন।</p>
-      <nav class="who" id="who" hidden aria-label="অ্যাকাউন্ট">
-        <span id="who-line">প্রবেশ করেছেন: <strong id="who-name"></strong></span>
-        <span class="who-links">
-          <button type="button" class="link" id="open-history">আমার প্রশ্নপত্র</button>
-          <button type="button" class="link" id="open-admin" hidden>শিক্ষক পরিচালনা</button>
-          <button type="button" class="link" id="open-password">পাসওয়ার্ড বদলান</button>
-          <button type="button" class="link" id="sign-out">বেরিয়ে যান</button>
-        </span>
+      <div class="topbar">
+        <h1>প্রশ্নপত্র তৈরি</h1>
+        <details class="account" id="account" hidden>
+          <summary aria-label="অ্যাকাউন্ট"><span class="avatar" id="who-initial" aria-hidden="true"></span></summary>
+          <div class="account-menu">
+            <p class="account-name" id="who-name"></p>
+            <p class="account-mobile" id="who-mobile"></p>
+            <button type="button" class="link" id="open-password">পাসওয়ার্ড বদলান</button>
+            <button type="button" class="link" id="sign-out">বেরিয়ে যান</button>
+          </div>
+        </details>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="পাতা">
+        <button type="button" class="tab" id="tab-new">নতুন প্রশ্নপত্র</button>
+        <button type="button" class="tab" id="open-history">আমার প্রশ্নপত্র</button>
+        <button type="button" class="tab" id="open-admin" hidden>শিক্ষক</button>
       </nav>
+      <p class="lede">শ্রেণি, বিষয় আর অধ্যায় বেছে নিন। ছাপার উপযোগী প্রশ্নপত্র আর উত্তরসংকেত PDF হিসেবে পাবেন।</p>
     </header>
 
     <section class="signin view" id="signin" hidden>
@@ -70,7 +77,6 @@
     <section class="view admin" id="admin" hidden>
       <div class="admin-head">
         <h2>শিক্ষক পরিচালনা</h2>
-        <button type="button" class="link" id="admin-back">প্রশ্নপত্র তৈরিতে ফিরুন</button>
       </div>
 
       <div class="notice" id="temp-box" role="status" hidden>
@@ -108,14 +114,16 @@
     </section>
 
     <form id="form" novalidate>
-      <fieldset class="step">
+      <fieldset class="step" id="step-class">
         <legend><span class="num" aria-hidden="true">১</span>শ্রেণি ও বিষয়</legend>
         <div class="choices choices-class" id="classes" role="radiogroup" aria-label="শ্রেণি"></div>
         <p class="hint" id="board-name">প্রথমে শ্রেণি বেছে নিন।</p>
         <div class="choices subject-choices" id="subjects" role="radiogroup" aria-label="বিষয়"></div>
       </fieldset>
 
-      <fieldset class="step">
+      <p class="hint locked-hint" id="locked-hint">শ্রেণি আর বিষয় বেছে নিলে পরের ধাপগুলি খুলবে।</p>
+
+      <fieldset class="step" id="step-exam">
         <legend><span class="num" aria-hidden="true">২</span>পরীক্ষা ও নম্বর</legend>
 
         <div class="semester-box" id="semester-box" hidden>
@@ -148,7 +156,7 @@
         </section>
       </fieldset>
 
-      <fieldset class="step">
+      <fieldset class="step" id="step-source">
         <legend><span class="num" aria-hidden="true">৩</span>কোন অংশ থেকে প্রশ্ন</legend>
         <div class="choices" role="radiogroup" aria-label="কোন অংশ থেকে প্রশ্ন">
           <label class="chip"><input type="radio" name="scope" value="topic" checked><span>নির্দিষ্ট অধ্যায়</span></label>
@@ -201,6 +209,7 @@
 
     <section class="working" id="working" hidden aria-live="polite">
       <h2>প্রশ্নপত্র লেখা হচ্ছে…</h2>
+      <p class="working-what" id="working-what"></p>
       <div class="ink-line" aria-hidden="true"></div>
       <p class="hint"><span id="elapsed">০</span> সেকেন্ড হয়েছে। সাধারণত <span id="estimate">এক মিনিটের মতো</span> লাগে, পাতাটি খোলা রাখুন।</p>
     </section>
@@ -218,16 +227,18 @@
         <div id="preview"></div>
       </details>
       <p class="hint pdf-hint">PDF খুললে ফোনের PDF দেখার অ্যাপ থেকেই সেটি ডাউনলোড বা শেয়ার করা যায়।</p>
-      <button type="button" class="btn btn-quiet" id="again">আরেকটি প্রশ্নপত্র তৈরি করুন</button>
-      <button type="button" class="btn btn-quiet" id="result-history">আমার সব প্রশ্নপত্র দেখুন</button>
+      <div class="result-next">
+        <button type="button" class="link" id="again">একই বিকল্পে আরেকটি তৈরি করুন</button>
+        <button type="button" class="link" id="result-history">আমার সব প্রশ্নপত্র</button>
+      </div>
     </section>
 
     <section class="view history" id="history" hidden>
       <div class="admin-head">
         <h2>আমার প্রশ্নপত্র</h2>
-        <button type="button" class="link" id="history-back">নতুন প্রশ্নপত্র তৈরি করুন</button>
       </div>
       <p class="hint" id="history-note"></p>
+      <button type="button" class="btn btn-ink btn-small" id="history-start" hidden>প্রশ্নপত্র তৈরি করুন</button>
       <p class="error" id="history-error" role="alert" hidden></p>
       <ul class="paper-list" id="paper-list"></ul>
       <button type="button" class="btn btn-line btn-small" id="history-more" hidden>আরও দেখুন</button>

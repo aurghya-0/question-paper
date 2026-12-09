@@ -12,6 +12,12 @@
       "runtimeExecutable": ".venv/Scripts/python.exe",
       "runtimeArgs": ["-c", "import os; os.environ['AUTH_REQUIRED']='true'; os.environ['DATABASE_PATH']='data/demo.db'; os.environ['SECRET_KEY']='dev-only-secret-not-for-production'; import uvicorn; uvicorn.run('app.main:app', port=8001)"],
       "port": 8001
+    },
+    {
+      "name": "question-paper-ui-review",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-c", "import os; os.environ['AUTH_REQUIRED']='false'; os.environ['DATABASE_PATH']='data/ui-review.db'; os.environ['R2_BUCKET']=''; import uvicorn; uvicorn.run('app.main:app', port=8002)"],
+      "port": 8002
     }
   ]
 }

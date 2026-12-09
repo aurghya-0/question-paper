@@ -172,13 +172,13 @@ def test_teachers_only_see_their_own_history(client, monkeypatch, fake):
 
 # ---------- the real boto3 client, offline ----------
 
-R2 = Settings(r2_account_id="acc123", r2_access_key_id="AKIDEXAMPLE", r2_secret_access_key="secret",
+R2 = Settings(_env_file=None, r2_account_id="acc123", r2_access_key_id="AKIDEXAMPLE", r2_secret_access_key="secret",
               r2_bucket="papers-bucket")
 
 
 def test_r2_configured_flags():
     assert storage.r2_configured(R2)
-    assert not storage.r2_configured(Settings(r2_bucket="b"))
+    assert not storage.r2_configured(Settings(_env_file=None, r2_bucket="b"))   # ignore the developer's .env
 
 
 def test_r2_presigned_url_points_at_the_account_endpoint():
@@ -203,3 +203,8 @@ def test_r2_upload_sets_type_and_inline_filename(tmp_path):
         })
         r2.upload("papers/7/abc/paper.pdf", f, "application/pdf", "class10-x-paper.pdf")
         stub.assert_no_pending_responses()
+
+
+def test_tests_never_reach_real_r2():
+    # conftest blanks the R2 settings, so a developer's real credentials in .env are never used by the suite.
+    assert storage.get_storage() is None
