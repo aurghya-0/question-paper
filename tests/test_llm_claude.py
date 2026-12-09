@@ -178,3 +178,18 @@ def test_font_choice_reaches_the_paper():
     assert run(gen, req).font == "serif"
     gen, _ = generator(message(FIXTURE))
     assert run(gen, REQUEST).font is None   # no choice: the template picks by language
+
+
+def test_schema_sent_to_claude_stays_small():
+    """Anthropic rejects structured-output schemas that are "too complex" (a 400). That happened once when the
+    Paper schema grew a `font` field. Claude only writes instructions and sections; header facts come from the
+    request. Keep header fields out of the schema and its size under budget (was 3801 chars when this passed)."""
+    import json as _json
+
+    from app.llm.claude import PAPER_SCHEMA
+
+    assert set(PAPER_SCHEMA["properties"]) == {"general_instructions", "sections"}
+    text = _json.dumps(PAPER_SCHEMA)
+    for header_field in ("board", "class_level", "full_marks", "school_name", "semester", "font"):
+        assert f'"{header_field}"' not in text
+    assert len(text) < 4300, f"schema grew to {len(text)} chars; check it is still accepted by the API"

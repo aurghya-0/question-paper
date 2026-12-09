@@ -87,7 +87,9 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 
 ## Claude specifics
 - Model from `CLAUDE_MODEL` (default `claude-sonnet-5-5`), effort from `CLAUDE_EFFORT` (default `medium`).
-- Structured outputs via `output_config.format` with `transform_schema(Paper)`; streaming (`beta.messages.stream`).
+- Structured outputs via `output_config.format` with `transform_schema(PaperContent)` (instructions + sections only;
+  header facts are attached by the server). Anthropic answers 400 "Schema is too complex" if the schema grows:
+  never add header fields to it; `test_schema_sent_to_claude_stays_small` guards this. Streaming (`beta.messages.stream`).
 - Don't set `temperature`/`top_p`, don't use assistant prefill, don't send `thinking: {type: "disabled"}` (all 400
   on this model). Check `stop_reason` for `refusal` / `max_tokens` before reading content.
 - Server-side refusal fallback on (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`).

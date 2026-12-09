@@ -98,6 +98,15 @@ class Section(BaseModel):
         return sum(q.marks for q in self.questions)
 
 
+class PaperContent(BaseModel):
+    """The part of a paper the model writes: instructions and sections. This (not Paper) is the structured-output
+    schema sent to Claude; header facts are attached by the server (rule 6). Keep it small: Anthropic rejects
+    schemas that are "too complex", and every header field added to the schema pushed it closer to that limit."""
+
+    general_instructions: list[str] = Field(default_factory=list)
+    sections: list[Section] = Field(min_length=1)
+
+
 class Paper(BaseModel):
     board: Literal["WBBSE", "WBCHSE"]
     class_level: int = Field(ge=5, le=12)

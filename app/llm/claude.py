@@ -11,11 +11,11 @@ from anthropic import transform_schema
 
 from app.config import Settings
 from app.llm.base import Completion, GenerationError, QuestionGenerator, Usage
-from app.models import Paper
+from app.models import PaperContent
 
 log = logging.getLogger(__name__)
 
-PAPER_SCHEMA = transform_schema(Paper)
+PAPER_SCHEMA = transform_schema(PaperContent)   # header facts come from the request, not the model
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 
