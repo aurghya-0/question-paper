@@ -24,12 +24,14 @@ class Settings(BaseSettings):
     price_cache_read_per_mtok: float = 0.10
     usd_to_inr: float = 88.0  # rough exchange rate for the rupee figure
 
-    # Sign-in (app/auth.py). Empty ACCESS_CODES = sign-in off. SECRET_KEY signs session cookies; set a long
-    # random value in production, or every restart signs everyone out.
-    access_codes: str = ""
+    # Accounts and sign-in (app/auth.py, app/db.py). Teachers log in with mobile number + password; admins
+    # create accounts. SECRET_KEY signs session cookies: set a long random value in production, or every restart
+    # signs everyone out. AUTH_REQUIRED=false turns sign-in off (local development only).
+    auth_required: bool = True
     secret_key: str = ""
     session_days: int = 30
     login_attempts_per_15_min: int = 10
+    database_path: Path = ROOT_DIR / "data" / "app.db"
 
     # Limits on paper generation (0 = no limit). Counted per teacher when sign-in is on, else per IP.
     # See app/ratelimit.py.

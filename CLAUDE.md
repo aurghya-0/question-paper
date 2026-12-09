@@ -22,7 +22,8 @@ python scripts/generate.py 10 physical_science "গ্যাসের আচর�
 python scripts/generate.py 10 physical_science --syllabus --marks 90 --minutes 195   # full-syllabus paper
 python scripts/generate.py 12 physics --syllabus --semester 3   # WBCHSE Semester III (35 MCQs)
 docker build -t question-paper .   # then: docker run -p 8000:8000 --env-file .env -v qp-output:/app/output question-paper
-sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, configure, HTTPS, (re)deploy
+sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, configure, HTTPS, first admin, (re)deploy
+python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset-password / list-users
 ```
 `requirements.txt` is runtime only (used by the Dockerfile); tests need `requirements-dev.txt`.
 
@@ -48,10 +49,17 @@ sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, config
 10. **Rate limits guard API spend** (`app/ratelimit.py`): per teacher (or per IP when sign-in is off) per hour, a
    daily total (IST), and max concurrent generations; 429 + `Retry-After` with a Bengali message. State is in
    memory, so run **one** uvicorn worker; behind a proxy set `FORWARDED_ALLOW_IPS` so the real client IP is used.
-11. **Sign-in by access code** (`app/auth.py`). `ACCESS_CODES="name=code;..."`; a correct code gives an HMAC-signed,
-   HttpOnly cookie (`SECRET_KEY`, `SESSION_DAYS`). Removing a code revokes that teacher's sessions. Wrong codes are
-   limited per IP (`LOGIN_ATTEMPTS_PER_15_MIN`). Empty `ACCESS_CODES` = sign-in off (logged as a warning).
-   `/`, `/static`, `/api/meta`, `/api/session` and `/healthz` are public; everything under `/api/papers` is not.
+11. **Accounts** (`app/auth.py`, `app/db.py`, `app/accounts.py`, `app/manage.py`). Login = Indian mobile number
+   (normalised to 10 digits) + password, hashed with stdlib scrypt. Admins create accounts on the site (temporary
+   password shown once; `must_change_password` blocks everything but the password change until set). Sessions are
+   HMAC-signed HttpOnly cookies with `{user id, session_version, expiry}`; bumping `session_version` (password
+   change/reset, deactivation, role change) ends all that user's sessions. Failed logins limited per IP and per
+   mobile; one error message for unknown number / wrong password / inactive account. At least one active admin
+   must remain. SQLite (`DATABASE_PATH`, WAL) also logs every paper with its cost for the admin's usage view.
+   `AUTH_REQUIRED=false` turns sign-in off (local only). First admin: `python -m app.manage create-admin`.
+   Public: `/`, `/static`, `/api/meta`, `/api/blueprint`, `/api/session`, `/healthz`. Everything under
+   `/api/papers` needs `auth.current_user`; `/api/admin/*` needs `auth.admin_user`. Even admins can't open other
+   users' papers. Never log or return password hashes; temporary passwords are returned once and never stored.
 12. **Generation runs as a background job.** `POST /api/papers` → 202 `{job_id}`; the job is an asyncio task in
    this process, its state in `output/<job>/status.json` (pending → done | failed, plus `owner`). Clients poll
    `GET /api/papers/{job_id}`. A job "pending" on disk but not in `main.RUNNING` was cut off by a restart and is
@@ -80,7 +88,7 @@ sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, config
 - Sarvam AI was tried and dropped (Dec 2026): it ignored mark totals and returned "..." placeholders.
 
 ## Config (`.env`, see `.env.example`)
-`ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `ACCESS_CODES`, `SECRET_KEY`, `SESSION_DAYS`,
+`ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `AUTH_REQUIRED`, `DATABASE_PATH`, `SECRET_KEY`, `SESSION_DAYS`,
 `LOGIN_ATTEMPTS_PER_15_MIN`, `PRICE_*_PER_MTOK`, `USD_TO_INR`, `RATE_LIMIT_PER_IP_PER_HOUR`, `DAILY_PAPER_LIMIT`,
 `MAX_CONCURRENT_GENERATIONS`, `TYPST_BIN`, `OUTPUT_DIR`, `JOB_TTL_HOURS`, `TYPST_TIMEOUT_SECONDS`. Never commit `.env`; never expose keys to the frontend.
 
@@ -98,7 +106,10 @@ sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, config
 - Class, subject, semester, scope, marks, time, school, exam name and a custom breakdown are remembered in
   `localStorage`; so is a running
   job (`qp-job-v1`), so a reload resumes polling.
-- Shows a sign-in screen when `/api/session` says so, or on any 401. The result shows the approximate API cost.
+- Views: sign-in (mobile + password), password change (forced after a temporary password), admin "শিক্ষক
+  পরিচালনা" (add teacher, reset password, on/off, role, usage), and the form/working/result. `showView()` switches
+  them; any 401 shows sign-in, any 403 for a temporary password shows the password change. The result shows the
+  approximate API cost.
 
 ## Conventions
 - Type hints everywhere; async route handlers; the generator is async.

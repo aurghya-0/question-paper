@@ -49,11 +49,11 @@ def wait_for_job(client, job_id: str, timeout: float = 30) -> dict:
 def client(tmp_path, monkeypatch):
     s = get_settings()
     monkeypatch.setattr(s, "output_dir", tmp_path)
-    monkeypatch.setattr(s, "access_codes", "")
+    monkeypatch.setattr(s, "auth_required", False)
     with TestClient(main.app) as c:
         main.app.state.limiter = RateLimiter(0, 0, 0)
         yield c
-    for attr in ("limiter", "login_limiter"):
+    for attr in ("limiter",):
         if hasattr(main.app.state, attr):
             delattr(main.app.state, attr)
 
@@ -125,7 +125,7 @@ def test_home_page_and_assets_are_served(client):
 
 
 def test_session_when_sign_in_is_off(client):
-    assert client.get("/api/session").json() == {"auth_required": False, "signed_in": True, "name": None}
+    assert client.get("/api/session").json() == {"auth_required": False, "signed_in": True, "user": None}
 
 
 def test_meta_lists_semesters_for_classes_11_and_12(client):

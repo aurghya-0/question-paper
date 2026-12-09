@@ -1,7 +1,8 @@
 # Question paper creator: FastAPI + Claude + Typst, one container.
 #
 #   docker build -t question-paper .
-#   docker run -p 8000:8000 --env-file .env -v qp-output:/app/output question-paper
+#   docker run -p 8000:8000 --env-file .env -v qp-output:/app/output -v qp-data:/app/data question-paper
+#   docker exec -it <container> python -m app.manage create-admin --mobile 98XXXXXXXX --name "Head Master"
 #
 # Behind a reverse proxy (nginx, Caddy, a cloud load balancer), pass the proxy's address so rate limiting sees the
 # real client IP:  -e FORWARDED_ALLOW_IPS=<proxy ip>   (uvicorn reads it; "*" only if the port isn't public).
@@ -35,6 +36,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     OUTPUT_DIR=/app/output \
+    DATABASE_PATH=/app/data/app.db \
     FORWARDED_ALLOW_IPS=127.0.0.1
 
 WORKDIR /app
@@ -47,10 +49,11 @@ COPY static ./static
 COPY fonts ./fonts
 
 RUN useradd --create-home --uid 10001 appuser \
- && mkdir -p /app/output \
- && chown appuser:appuser /app/output
+ && mkdir -p /app/output /app/data \
+ && chown appuser:appuser /app/output /app/data
 USER appuser
-VOLUME ["/app/output"]
+# /app/data holds the accounts database: keep it on a persistent volume and back it up.
+VOLUME ["/app/output", "/app/data"]
 
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \

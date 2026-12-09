@@ -8,9 +8,9 @@
       "port": 8000
     },
     {
-      "name": "question-paper-signin-demo",
+      "name": "question-paper-accounts-demo",
       "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["-c", "import os; os.environ['ACCESS_CODES']='Demo Teacher=demo-123456'; os.environ['SECRET_KEY']='dev-only-secret-not-for-production'; import uvicorn; uvicorn.run('app.main:app', port=8001)"],
+      "runtimeArgs": ["-c", "import os; os.environ['AUTH_REQUIRED']='true'; os.environ['DATABASE_PATH']='data/demo.db'; os.environ['SECRET_KEY']='dev-only-secret-not-for-production'; import uvicorn; uvicorn.run('app.main:app', port=8001)"],
       "port": 8001
     }
   ]

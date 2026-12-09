@@ -240,6 +240,10 @@ polling (`status: pending|done|failed`) in a later phase.
 - **Editable breakdown + form rework**: `GenerateRequest.blueprint` (teacher's sections, validated against full
   marks), `GET /api/blueprint` for defaults, a +/− breakdown editor in the form, and a four-step flow with a live
   summary bar. Tested in the browser (phone and desktop) and with one real custom-breakdown paper.
+- **Teacher accounts** (replaced access codes): mobile number + scrypt-hashed password, admin-created with a
+  temporary password and forced change, versioned sessions (reset/deactivate signs out everywhere), admin page with
+  per-teacher paper count and cost, `python -m app.manage` for the first admin, SQLite in `data/` (Docker volume
+  `qp-data`). Tested end to end in the browser.
 - **Sarvam dropped** (Dec 2026): `sarvam-105b` with JSON-schema output never reasoned (`reasoning_tokens=0`),
   missed mark totals, once ran out of tokens, and once returned "..." placeholders for every question.
   Content checks (no placeholders, distinct MCQ options, MCQ answer among options) were added as a result.

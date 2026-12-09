@@ -15,20 +15,95 @@
     <header class="masthead">
       <h1>প্রশ্নপত্র তৈরি</h1>
       <p class="lede">চারটি ধাপে প্রশ্নপত্র তৈরি করুন। ছাপার উপযোগী প্রশ্নপত্র আর উত্তরসংকেত PDF হিসেবে পাবেন।</p>
-      <p class="who" id="who" hidden>প্রবেশ করেছেন: <span id="who-name"></span>। <button type="button" class="link" id="sign-out">বেরিয়ে যান</button></p>
+      <nav class="who" id="who" hidden aria-label="অ্যাকাউন্ট">
+        <span>প্রবেশ করেছেন: <strong id="who-name"></strong></span>
+        <span class="who-links">
+          <button type="button" class="link" id="open-admin" hidden>শিক্ষক পরিচালনা</button>
+          <button type="button" class="link" id="open-password">পাসওয়ার্ড বদলান</button>
+          <button type="button" class="link" id="sign-out">বেরিয়ে যান</button>
+        </span>
+      </nav>
     </header>
 
-    <section class="signin" id="signin" hidden>
+    <section class="signin view" id="signin" hidden>
       <h2>প্রবেশ করুন</h2>
-      <p class="hint">বিদ্যালয় থেকে পাওয়া প্রবেশ কোডটি লিখুন। একবার প্রবেশ করলে এই ফোনে ৩০ দিন আর লাগবে না।</p>
-      <form id="signin-form" novalidate>
+      <p class="hint">বিদ্যালয়ের প্রশাসক আপনার মোবাইল নম্বরে অ্যাকাউন্ট খুলে দেবেন। একবার প্রবেশ করলে এই ফোনে ৩০ দিন আর লাগবে না।</p>
+      <form id="signin-form" class="stack-form" novalidate>
         <label class="field">
-          <span>প্রবেশ কোড</span>
-          <input id="code" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200">
+          <span>মোবাইল নম্বর</span>
+          <input id="mobile" name="mobile" type="tel" inputmode="numeric" autocomplete="username" maxlength="20" placeholder="১০ অঙ্কের নম্বর">
+        </label>
+        <label class="field">
+          <span>পাসওয়ার্ড</span>
+          <input id="password" name="password" type="password" autocomplete="current-password" maxlength="200">
         </label>
         <p class="error" id="signin-error" role="alert" hidden></p>
         <button type="submit" class="btn btn-ink" id="signin-button">প্রবেশ করুন</button>
+        <p class="hint">পাসওয়ার্ড ভুলে গেলে বিদ্যালয়ের প্রশাসককে বলুন, তিনি নতুন অস্থায়ী পাসওয়ার্ড দেবেন।</p>
       </form>
+    </section>
+
+    <section class="view" id="password-view" hidden>
+      <h2>নতুন পাসওয়ার্ড ঠিক করুন</h2>
+      <p class="hint" id="password-intro">অন্তত ৮ অক্ষরের একটি পাসওয়ার্ড দিন, যা শুধু আপনি জানেন।</p>
+      <form id="password-form" class="stack-form" novalidate>
+        <input type="text" name="username" autocomplete="username" id="password-username" hidden>
+        <label class="field">
+          <span id="current-label">বর্তমান পাসওয়ার্ড</span>
+          <input id="current-password" type="password" autocomplete="current-password" maxlength="200">
+        </label>
+        <label class="field">
+          <span>নতুন পাসওয়ার্ড</span>
+          <input id="new-password" type="password" autocomplete="new-password" maxlength="200" minlength="8">
+        </label>
+        <label class="field">
+          <span>নতুন পাসওয়ার্ড আবার লিখুন</span>
+          <input id="repeat-password" type="password" autocomplete="new-password" maxlength="200">
+        </label>
+        <p class="error" id="password-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-ink" id="password-button">পাসওয়ার্ড সংরক্ষণ করুন</button>
+        <button type="button" class="btn btn-quiet" id="password-cancel">বাতিল</button>
+      </form>
+    </section>
+
+    <section class="view admin" id="admin" hidden>
+      <div class="admin-head">
+        <h2>শিক্ষক পরিচালনা</h2>
+        <button type="button" class="link" id="admin-back">প্রশ্নপত্র তৈরিতে ফিরুন</button>
+      </div>
+
+      <div class="notice" id="temp-box" role="status" hidden>
+        <p id="temp-text"></p>
+        <p class="temp-password"><code id="temp-password"></code> <button type="button" class="link" id="temp-copy">কপি করুন</button></p>
+        <p class="hint">শিক্ষককে এটি জানিয়ে দিন। প্রথমবার প্রবেশ করে তিনি নিজের পাসওয়ার্ড ঠিক করবেন। এই পাসওয়ার্ড আর দেখানো হবে না।</p>
+      </div>
+
+      <details class="admin-add" id="admin-add">
+        <summary>নতুন শিক্ষক যোগ করুন</summary>
+        <form id="add-form" class="stack-form" novalidate>
+          <label class="field">
+            <span>নাম</span>
+            <input id="add-name" type="text" maxlength="80" autocomplete="off">
+          </label>
+          <label class="field">
+            <span>মোবাইল নম্বর</span>
+            <input id="add-mobile" type="tel" inputmode="numeric" maxlength="20" autocomplete="off">
+          </label>
+          <fieldset class="field">
+            <legend>ভূমিকা</legend>
+            <div class="choices">
+              <label class="chip"><input type="radio" name="add-role" value="teacher" checked><span>শিক্ষক</span></label>
+              <label class="chip"><input type="radio" name="add-role" value="admin"><span>প্রশাসক</span></label>
+            </div>
+          </fieldset>
+          <p class="error" id="add-error" role="alert" hidden></p>
+          <button type="submit" class="btn btn-ink" id="add-button">অ্যাকাউন্ট খুলুন</button>
+        </form>
+      </details>
+
+      <p class="error" id="admin-error" role="alert" hidden></p>
+      <p class="hint" id="admin-summary"></p>
+      <ul class="user-list" id="user-list"></ul>
     </section>
 
     <form id="form" novalidate>

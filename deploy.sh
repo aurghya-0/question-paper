@@ -5,18 +5,19 @@
 #   cd question-paper
 #   sudo ./deploy.sh
 #
-# First run: installs Docker (and Caddy for HTTPS if you give a domain), asks for your Anthropic API key, domain and
-# teachers' access codes, writes .env, builds the image and starts the app.
+# First run: installs Docker (and Caddy for HTTPS if you give a domain), asks for your Anthropic API key and domain,
+# writes .env, builds the image, starts the app and creates the first admin account (mobile number + password).
 # Later runs: pull the latest code, rebuild and restart, keeping .env and generated papers.
 #
 # Non-interactive (e.g. from CI):
-#   sudo DOMAIN=paper.example.com ANTHROPIC_API_KEY=sk-ant-... ACCESS_CODES='Rina=k7p2x9q4' ./deploy.sh
+#   sudo DOMAIN=paper.example.com ANTHROPIC_API_KEY=sk-ant-... ADMIN_MOBILE=98XXXXXXXX ADMIN_NAME='Head Master' \n#        ADMIN_PASSWORD='...' ./deploy.sh
 
 set -euo pipefail
 
 APP=question-paper
 PORT=8000
 VOLUME=qp-output
+DATA_VOLUME=qp-data   # accounts database: back this volume up
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$DIR/.env"
 
@@ -95,11 +96,8 @@ if [[ -z "$DOMAIN" && $INTERACTIVE -eq 1 && -z "$(get_env DEPLOY_DOMAIN_ASKED)" 
 fi
 set_env DEPLOY_DOMAIN "$DOMAIN"
 
-ask ACCESS_CODES "Teachers' access codes as name=code;name2=code2 (codes 6+ characters, empty = no sign-in): "
-set_env ACCESS_CODES "$ACCESS_CODES"
-if [[ -z "$ACCESS_CODES" ]]; then
-  warn "No ACCESS_CODES: anyone who can open the site can generate papers on your API key."
-  warn "Add codes later in $ENV_FILE and run this script again."
+if [[ "$(get_env AUTH_REQUIRED)" == "false" ]]; then
+  warn "AUTH_REQUIRED=false in $ENV_FILE: sign-in is OFF and anyone can generate papers on your API key."
 fi
 
 if [[ -z "$(get_env SECRET_KEY)" ]]; then
@@ -117,7 +115,8 @@ docker build -t "$APP:latest" "$DIR"
 
 say "Starting the app"
 docker rm -f "$APP" >/dev/null 2>&1 || true
-run_args=(-d --name "$APP" --restart unless-stopped --env-file "$ENV_FILE" -v "$VOLUME:/app/output")
+run_args=(-d --name "$APP" --restart unless-stopped --env-file "$ENV_FILE"
+          -v "$VOLUME:/app/output" -v "$DATA_VOLUME:/app/data")
 if [[ -n "$DOMAIN" ]]; then
   # Behind Caddy on this host: share the host network, listen on localhost only, trust Caddy's forwarded IPs.
   docker run "${run_args[@]}" --network host -e FORWARDED_ALLOW_IPS=127.0.0.1 "$APP:latest" \
@@ -133,6 +132,32 @@ for _ in $(seq 1 30); do
 done
 curl -fsS "http://127.0.0.1:$PORT/healthz" >/dev/null 2>&1 \
   || die "the app did not start; see: docker logs $APP"
+
+# ---------- 5b. first admin account ----------
+
+if [[ "$(get_env AUTH_REQUIRED)" != "false" ]] && ! docker exec "$APP" python -m app.manage has-admin; then
+  say "Creating the first admin account (log in with a mobile number and password)"
+  ADMIN_MOBILE="${ADMIN_MOBILE:-}"; ADMIN_NAME="${ADMIN_NAME:-}"; ADMIN_PASSWORD="${ADMIN_PASSWORD:-}"
+  if [[ $INTERACTIVE -eq 1 ]]; then
+    [[ -n "$ADMIN_MOBILE" ]] || read -rp "Admin's mobile number: " ADMIN_MOBILE
+    [[ -n "$ADMIN_NAME" ]] || read -rp "Admin's name: " ADMIN_NAME
+    while [[ -z "$ADMIN_PASSWORD" ]]; do
+      read -rsp "Admin password (8+ characters, hidden): " p1; echo
+      read -rsp "Repeat the password: " p2; echo
+      if [[ "$p1" == "$p2" && ${#p1} -ge 8 ]]; then ADMIN_PASSWORD="$p1"; else warn "Passwords differ or are too short; try again."; fi
+    done
+  fi
+  if [[ -n "$ADMIN_MOBILE" && -n "$ADMIN_PASSWORD" ]]; then
+    # Password goes through stdin, so it never appears in the process list.
+    printf '%s\n' "$ADMIN_PASSWORD" | docker exec -i "$APP" \
+      python -m app.manage create-admin --mobile "$ADMIN_MOBILE" --name "${ADMIN_NAME:-Admin}" \
+      || die "could not create the admin account (check the mobile number and password)"
+    unset ADMIN_PASSWORD p1 p2
+  else
+    warn "No admin account yet. Create one with:"
+    warn "  sudo docker exec -it $APP python -m app.manage create-admin --mobile 98XXXXXXXX --name \"Your Name\""
+  fi
+fi
 
 # ---------- 6. HTTPS with Caddy ----------
 
@@ -201,8 +226,10 @@ fi
 say "Done. Open $url"
 cat <<EOF
 
-  Add or remove teachers:  edit ACCESS_CODES in $ENV_FILE, then run  sudo ./deploy.sh
+  Add or remove teachers:  sign in as admin and open "শিক্ষক পরিচালনা" on the site
+  Admin forgot password:   sudo docker exec $APP python -m app.manage reset-password --mobile 98XXXXXXXX
   Update to the latest code:                                       sudo ./deploy.sh
   App logs:                docker logs -f $APP
   Generated papers:        Docker volume '$VOLUME' (deleted after JOB_TTL_HOURS, default 24)
+  Accounts database:       Docker volume '$DATA_VOLUME' (back it up)
 EOF

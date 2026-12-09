@@ -26,7 +26,9 @@ Claude for the questions, checks them, and returns a print-ready **question pape
   options, answers that aren't among the options, and placeholder text. It fixes simple mark arithmetic itself
   and gives the model one chance to repair anything else.
 - **Mobile-first web form** in Bengali, styled like a WB answer script.
-- **Access-code sign-in** per teacher, **rate limits** and a **daily cap** to keep API spend in check.
+- **Teacher accounts.** Teachers log in with their mobile number and a password. The admin adds teachers on the
+  site, resets forgotten passwords, turns accounts off, and sees each teacher's paper count and API cost.
+- **Rate limits** per teacher and a **daily cap** to keep API spend in check.
 - **Shows the approximate API cost** of each paper (typically ₹3–7 for 20–40 marks).
 
 ## How it works
@@ -57,7 +59,13 @@ cp .env.example .env                 # then set ANTHROPIC_API_KEY in .env
 uvicorn app.main:app --reload
 ```
 
-Open http://localhost:8000. With `ACCESS_CODES` empty, sign-in is off, which is fine for local use.
+Create your admin account, then open http://localhost:8000 and sign in with that mobile number:
+
+```bash
+python -m app.manage create-admin --mobile 98XXXXXXXX --name "Your Name"   # asks for a password
+```
+
+To try the app without accounts on your own computer, set `AUTH_REQUIRED=false` in `.env` instead.
 
 Other commands:
 
@@ -77,7 +85,8 @@ All settings come from environment variables or `.env` (see [.env.example](.env.
 | `ANTHROPIC_API_KEY` | — | Required. Your Anthropic API key. |
 | `CLAUDE_MODEL` | `claude-sonnet-5-5` | Model used to write papers. |
 | `CLAUDE_EFFORT` | `medium` | `low` … `max`; higher is slower and costs more. |
-| `ACCESS_CODES` | empty | `name=code;name2=code2`. Empty turns sign-in off. Codes need 6+ characters. |
+| `AUTH_REQUIRED` | `true` | `false` turns sign-in off (only for trying it on your own computer). |
+| `DATABASE_PATH` | `data/app.db` | SQLite file with the accounts and the paper log. Back it up. |
 | `SECRET_KEY` | empty | Signs session cookies. **Set a long random value in production.** |
 | `SESSION_DAYS` | `30` | How long a teacher stays signed in. |
 | `RATE_LIMIT_PER_IP_PER_HOUR` | `10` | Papers per teacher (or per IP when sign-in is off) per hour. |
@@ -103,18 +112,23 @@ sudo ./deploy.sh
 [deploy.sh](deploy.sh) does the rest:
 
 1. Installs Docker (and git and curl) if they're missing.
-2. Asks for your Anthropic API key, a domain name, and teachers' access codes. It writes `.env` (readable only by
-   root) and generates `SECRET_KEY` for you.
+2. Asks for your Anthropic API key and a domain name. It writes `.env` (readable only by root) and generates
+   `SECRET_KEY` for you.
 3. Builds the image and starts the app. The app restarts automatically after crashes and reboots.
 4. If you gave a domain, installs **Caddy** and sets up **HTTPS** automatically. Point the domain's A record at
    the server first.
-5. Opens the firewall if `ufw` is active, then checks that the app answers.
+5. Creates the **first admin account** (asks for a mobile number, name and password).
+6. Opens the firewall if `ufw` is active, then checks that the app answers.
 
 Run `sudo ./deploy.sh` again at any time to update: it pulls the latest code, rebuilds and restarts, keeping
-your settings and generated papers. To add or remove teachers, edit `ACCESS_CODES` in `.env` and run it again.
+your settings, accounts and generated papers. Teachers are added on the site: sign in as admin and open
+**শিক্ষক পরিচালনা**.
 
 It also works without prompts:
-`sudo DOMAIN=paper.example.com ANTHROPIC_API_KEY=sk-ant-... ACCESS_CODES='Rina=k7p2x9q4' ./deploy.sh`
+`sudo DOMAIN=paper.example.com ANTHROPIC_API_KEY=sk-ant-... ADMIN_MOBILE=98XXXXXXXX ADMIN_NAME='Head Master' ADMIN_PASSWORD='...' ./deploy.sh`
+
+If the admin forgets their password:
+`sudo docker exec question-paper python -m app.manage reset-password --mobile 98XXXXXXXX`
 
 ### Manually with Docker
 
@@ -122,17 +136,18 @@ The included [Dockerfile](Dockerfile) bundles Typst and the fonts:
 
 ```bash
 docker build -t question-paper .
-docker run -p 8000:8000 --env-file .env -v qp-output:/app/output question-paper
+docker run -p 8000:8000 --env-file .env -v qp-output:/app/output -v qp-data:/app/data question-paper
+docker exec -it <container> python -m app.manage create-admin --mobile 98XXXXXXXX --name "Your Name"
 ```
 
 Production checklist:
 
-1. Set `ANTHROPIC_API_KEY`, `ACCESS_CODES` and `SECRET_KEY`. Without access codes, anyone who finds the
-   URL can spend your API credit.
+1. Set `ANTHROPIC_API_KEY` and `SECRET_KEY`, and create an admin account. Keep `AUTH_REQUIRED=true`:
+   without sign-in, anyone who finds the URL can spend your API credit.
 2. Put it behind HTTPS (Caddy, nginx or a cloud load balancer), and set `FORWARDED_ALLOW_IPS` to the proxy's
    address so rate limits see each teacher's real IP.
 3. Keep **one** server process. Rate limits and running jobs live in memory; the Dockerfile already does this.
-4. Keep `/app/output` on persistent storage.
+4. Keep `/app/data` (accounts) and `/app/output` (papers) on persistent storage, and back up `/app/data`.
 
 A small VPS (1 vCPU, 1 GB RAM) is enough, since the heavy work happens at Anthropic.
 

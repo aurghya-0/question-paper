@@ -163,7 +163,7 @@ const schemeQuestions = () => scheme.sections.reduce((n, s) => n + s.count + s.e
 
 function schemeKey() {
   const marks = fullMarks();
-  return marks ? `${checked("class")}|${marks}|${currentSemester()?.semester ?? "-"}` : null;
+  return checked("class") && marks ? `${checked("class")}|${marks}|${currentSemester()?.semester ?? "-"}` : null;
 }
 
 async function refreshScheme() {
@@ -475,9 +475,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let timer = null;
 
 function setWorking(on, startedAt = Date.now(), marks = fullMarks() || 40) {
-  $("form").hidden = on;
-  document.querySelector(".lede").hidden = on;
-  $("working").hidden = !on;
+  showView(on ? "working" : "form");
   $("submit").disabled = on;
   clearInterval(timer);
   if (on) {
@@ -527,7 +525,7 @@ $("form").addEventListener("submit", async (e) => {
     setWorking(false);
     return showError("সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
   }
-  if (res.status === 401) { setWorking(false); return showSignIn(); }
+  if (res.status === 401 || res.status === 403) { setWorking(false); handleAuthStatus(res); return; }
   if (res.status !== 202 || !data?.job_id) { setWorking(false); return showRequestError(res, data); }
 
   const job = { id: data.job_id, started: Date.now(), marks: fullMarks() || body.full_marks };
@@ -549,7 +547,7 @@ async function pollJob(job) {
       setWorking(false);
       return showError("সার্ভারের সঙ্গে যোগাযোগ বিচ্ছিন্ন হয়েছে। পাতাটি আবার খুললে প্রশ্নপত্রটি পাওয়া যাবে।");
     }
-    if (res.status === 401) { clearJob(); setWorking(false); return showSignIn(); }
+    if (res.status === 401 || res.status === 403) { clearJob(); setWorking(false); handleAuthStatus(res); return; }
     if (!res.ok) { clearJob(); setWorking(false); return showRequestError(res, data); }
     if (data.status === "pending") continue;
 
@@ -560,43 +558,68 @@ async function pollJob(job) {
   }
 }
 
-// ---------- sign-in ----------
+// ---------- views and accounts ----------
 
-function showSignIn() {
-  for (const id of ["form", "working", "result", "who"]) $(id).hidden = true;
-  document.querySelector(".lede").hidden = true;
-  $("signin").hidden = false;
-  $("signin-error").hidden = true;
-  $("code").value = "";
-  $("code").focus();
+const VIEWS = ["signin", "password-view", "admin", "form", "working", "result"];
+let me = null;            // the signed-in user ({id, name, mobile, role, must_change_password}) or null
+
+function showView(id) {
+  for (const v of VIEWS) $(v).hidden = v !== id;
+  const onForm = ["form", "working", "result"].includes(id);
+  document.querySelector(".lede").hidden = id !== "form";
+  $("who").hidden = !me || id === "signin";
+  $("open-admin").hidden = !me || me.role !== "admin" || id === "admin";
+  $("open-password").hidden = !me || id === "password-view";
+  if (!onForm) window.scrollTo({ top: 0 });
 }
 
-function showApp(name) {
-  $("signin").hidden = true;
-  $("form").hidden = false;
-  document.querySelector(".lede").hidden = false;
-  $("who").hidden = !name;
-  if (name) $("who-name").textContent = name;
+function setMe(user) {
+  me = user || null;
+  if (me) $("who-name").textContent = me.name;
+}
+
+function showSignIn() {
+  setMe(null);
+  showView("signin");
+  $("signin-error").hidden = true;
+  $("password").value = "";
+  $("mobile").focus();
+}
+
+function showApp() {
+  if (me?.must_change_password) return showPasswordForm(true);
+  showView("form");
+}
+
+function showMessage(box, text) {
+  box.textContent = text;
+  box.hidden = !text;
+}
+
+/** For any API call: 401 means signed out, 403 with must-change means a temporary password is in use. */
+function handleAuthStatus(res) {
+  if (res.status === 401) { showSignIn(); return true; }
+  if (res.status === 403 && me) { me.must_change_password = true; showPasswordForm(true); return true; }
+  return false;
 }
 
 $("signin-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const code = $("code").value.trim();
+  const mobile = $("mobile").value.trim();
+  const password = $("password").value;
   const err = $("signin-error");
-  if (!code) { err.textContent = "প্রবেশ কোডটি লিখুন।"; err.hidden = false; return; }
+  if (!mobile || !password) return showMessage(err, "মোবাইল নম্বর আর পাসওয়ার্ড দুটোই লিখুন।");
   $("signin-button").disabled = true;
   try {
     const { res, data } = await call("/api/session", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code }),
+      body: JSON.stringify({ mobile, password }),
     });
-    if (res.ok) return showApp(data?.name);
-    err.textContent = typeof data?.detail === "string" ? data.detail : "প্রবেশ করা যায়নি। আবার চেষ্টা করুন।";
-    err.hidden = false;
+    if (res.ok) { setMe(data?.user); $("password").value = ""; return showApp(); }
+    showMessage(err, typeof data?.detail === "string" ? data.detail : "প্রবেশ করা যায়নি। আবার চেষ্টা করুন।");
   } catch {
-    err.textContent = "সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।";
-    err.hidden = false;
+    showMessage(err, "সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
   } finally {
     $("signin-button").disabled = false;
   }
@@ -607,6 +630,181 @@ $("sign-out").addEventListener("click", async () => {
   clearJob();
   showSignIn();
 });
+
+// ----- own password -----
+
+function showPasswordForm(forced) {
+  showView("password-view");
+  $("password-intro").textContent = forced
+    ? "প্রশাসকের দেওয়া অস্থায়ী পাসওয়ার্ড দিয়ে প্রবেশ করেছেন। এবার নিজের একটি পাসওয়ার্ড ঠিক করুন (অন্তত ৮ অক্ষর)।"
+    : "অন্তত ৮ অক্ষরের একটি পাসওয়ার্ড দিন, যা শুধু আপনি জানেন। অন্য ফোনে প্রবেশ করা থাকলে সেখান থেকে বেরিয়ে যাবে।";
+  $("current-label").textContent = forced ? "অস্থায়ী পাসওয়ার্ড" : "বর্তমান পাসওয়ার্ড";
+  $("password-cancel").hidden = forced;
+  $("password-username").value = me?.mobile || "";
+  for (const id of ["current-password", "new-password", "repeat-password"]) $(id).value = "";
+  $("password-error").hidden = true;
+  $("current-password").focus();
+}
+
+$("open-password").addEventListener("click", () => showPasswordForm(false));
+$("password-cancel").addEventListener("click", showApp);
+
+$("password-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("password-error");
+  const current = $("current-password").value;
+  const next = $("new-password").value;
+  if (!current || !next) return showMessage(err, "দুটি ঘরই পূরণ করুন।");
+  if (next.length < 8) return showMessage(err, "নতুন পাসওয়ার্ড অন্তত ৮ অক্ষরের হতে হবে।");
+  if (next !== $("repeat-password").value) return showMessage(err, "দুবার লেখা নতুন পাসওয়ার্ড মেলেনি।");
+  $("password-button").disabled = true;
+  try {
+    const { res, data } = await call("/api/account/password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ current_password: current, new_password: next }),
+    });
+    if (res.status === 401) return showSignIn();
+    if (!res.ok) return showMessage(err, typeof data?.detail === "string" ? data.detail : "পাসওয়ার্ড বদলানো যায়নি।");
+    setMe(data.user);
+    showView("form");
+  } catch {
+    showMessage(err, "সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+  } finally {
+    $("password-button").disabled = false;
+  }
+});
+
+// ----- admin: teachers' accounts -----
+
+const fmtDate = (ts) => ts ? new Date(ts * 1000).toLocaleDateString("bn-IN", { day: "numeric", month: "short", year: "numeric" }) : null;
+const rupees = (x) => `₹${bn(Math.round(x))}`;
+
+async function openAdmin() {
+  showView("admin");
+  $("temp-box").hidden = true;
+  await loadUsers();
+}
+
+async function loadUsers() {
+  const err = $("admin-error");
+  err.hidden = true;
+  let res, data;
+  try { ({ res, data } = await call("/api/admin/users")); } catch {
+    return showMessage(err, "সার্ভারে পৌঁছানো যায়নি।");
+  }
+  if (handleAuthStatus(res)) return;
+  if (!res.ok) return showMessage(err, data?.detail || "তালিকা আনা যায়নি।");
+  const users = data.users;
+  const active = users.filter((u) => u.active).length;
+  const month = users.reduce((n, u) => n + u.cost_inr_30d, 0);
+  $("admin-summary").textContent =
+    `${bn(active)}টি সক্রিয় অ্যাকাউন্ট। গত ৩০ দিনে মোট আনুমানিক API খরচ ${rupees(month)}।`;
+  $("user-list").replaceChildren(...users.map((u) => userCard(u, data.me)));
+}
+
+function userCard(u, myId) {
+  const isMe = u.id === myId;
+  const badges = [u.role === "admin" ? "প্রশাসক" : "শিক্ষক"];
+  if (!u.active) badges.push("বন্ধ");
+  if (u.must_change_password && u.active) badges.push("অস্থায়ী পাসওয়ার্ড");
+  if (isMe) badges.push("আপনি");
+
+  const usage = u.papers
+    ? `গত ৩০ দিনে ${bn(u.papers_30d)}টি প্রশ্নপত্র, ${rupees(u.cost_inr_30d)}। মোট ${bn(u.papers)}টি, ${rupees(u.cost_inr)}।`
+    : "এখনও কোনো প্রশ্নপত্র তৈরি করেননি।";
+  const seen = fmtDate(u.last_login) ? `শেষ প্রবেশ ${fmtDate(u.last_login)}।` : "এখনও প্রবেশ করেননি।";
+
+  const actions = el("div", { className: "user-actions" });
+  const action = (label, fn) => {
+    const b = el("button", { type: "button", className: "link", textContent: label });
+    b.setAttribute("aria-label", `${u.name}: ${label}`);
+    b.addEventListener("click", fn);
+    actions.append(b);
+  };
+  action("পাসওয়ার্ড রিসেট", () => resetPassword(u));
+  if (!isMe) {
+    action(u.active ? "বন্ধ করুন" : "চালু করুন", () => updateUser(u, { active: !u.active }));
+    action(u.role === "admin" ? "শিক্ষক করুন" : "প্রশাসক করুন",
+      () => updateUser(u, { role: u.role === "admin" ? "teacher" : "admin" }));
+  }
+
+  return el("li", { className: `user-card${u.active ? "" : " inactive"}` },
+    el("div", { className: "user-top" },
+      el("strong", { textContent: u.name }),
+      el("span", { className: "user-mobile", textContent: bn(u.mobile) })),
+    el("p", { className: "user-badges", textContent: badges.join(", ") }),
+    el("p", { className: "user-usage", textContent: `${usage} ${seen}` }),
+    actions,
+  );
+}
+
+function showTemp(text, password) {
+  $("temp-text").textContent = text;
+  $("temp-password").textContent = password;
+  $("temp-box").hidden = false;
+  $("temp-box").scrollIntoView({ block: "center" });
+}
+
+$("temp-copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("temp-password").textContent);
+    $("temp-copy").textContent = "কপি হয়েছে";
+    setTimeout(() => { $("temp-copy").textContent = "কপি করুন"; }, 2000);
+  } catch { /* clipboard unavailable: the password is on screen to read out */ }
+});
+
+async function resetPassword(u) {
+  if (!confirm(`${u.name}-এর পাসওয়ার্ড রিসেট করবেন? তাঁর সব ফোন থেকে প্রবেশ বাতিল হবে।`)) return;
+  const { res, data } = await call(`/api/admin/users/${u.id}/reset-password`, { method: "POST" });
+  if (handleAuthStatus(res)) return;
+  if (!res.ok) return showMessage($("admin-error"), data?.detail || "রিসেট করা যায়নি।");
+  if (u.id === me?.id) { setMe(data.user); }
+  showTemp(`${u.name}-এর নতুন অস্থায়ী পাসওয়ার্ড:`, data.temporary_password);
+  loadUsers();
+}
+
+async function updateUser(u, patch) {
+  if (patch.active === false && !confirm(`${u.name}-এর অ্যাকাউন্ট বন্ধ করবেন? তিনি আর প্রবেশ করতে পারবেন না।`)) return;
+  const { res, data } = await call(`/api/admin/users/${u.id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch),
+  });
+  if (handleAuthStatus(res)) return;
+  if (!res.ok) return showMessage($("admin-error"), data?.detail || "বদলানো যায়নি।");
+  loadUsers();
+}
+
+$("add-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const err = $("add-error");
+  const name = $("add-name").value.trim();
+  const mobile = $("add-mobile").value.trim();
+  if (!name || !mobile) return showMessage(err, "নাম আর মোবাইল নম্বর দুটোই লিখুন।");
+  $("add-button").disabled = true;
+  try {
+    const { res, data } = await call("/api/admin/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, mobile, role: checked("add-role") }),
+    });
+    if (handleAuthStatus(res)) return;
+    if (!res.ok) return showMessage(err, typeof data?.detail === "string" ? data.detail : "অ্যাকাউন্ট খোলা যায়নি।");
+    err.hidden = true;
+    $("add-name").value = "";
+    $("add-mobile").value = "";
+    $("admin-add").open = false;
+    showTemp(`${data.user.name}-এর (${bn(data.user.mobile)}) অ্যাকাউন্ট খোলা হয়েছে। অস্থায়ী পাসওয়ার্ড:`,
+      data.temporary_password);
+    loadUsers();
+  } finally {
+    $("add-button").disabled = false;
+  }
+});
+
+$("open-admin").addEventListener("click", openAdmin);
+$("admin-back").addEventListener("click", () => showView("form"));
 
 // ---------- result ----------
 
@@ -632,9 +830,7 @@ function showResult(data) {
   if (data.key_url) $("dl-key").href = data.key_url;
 
   renderPreview(p);
-  $("form").hidden = true;
-  document.querySelector(".lede").hidden = true;
-  $("result").hidden = false;
+  showView("result");
   $("result").focus({ preventScroll: true });
   window.scrollTo({ top: 0 });
 }
@@ -681,9 +877,7 @@ function questionRow(q, num, OPT, showNumber) {
 }
 
 $("again").addEventListener("click", () => {
-  $("result").hidden = true;
-  $("form").hidden = false;
-  document.querySelector(".lede").hidden = false;
+  showView("form");
   $("topic").focus();
   window.scrollTo({ top: 0 });
 });
@@ -702,10 +896,12 @@ $("again").addEventListener("click", () => {
   renderClasses();
   restore();
 
-  let session = { auth_required: false, signed_in: true, name: null };
+  let session = { auth_required: false, signed_in: true, user: null };
   try { ({ data: session } = await call("/api/session")); } catch { /* treat as signed in; API calls will say otherwise */ }
   if (session?.auth_required && !session.signed_in) return showSignIn();
-  showApp(session?.name);
+  setMe(session?.user);
+  showApp();
+  if (me?.must_change_password) return;
 
   const job = loadJob();
   if (job && Date.now() - job.started < 15 * 60 * 1000) pollJob(job);

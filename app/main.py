@@ -5,19 +5,17 @@ import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
-
-from app import auth, boards, jobs
+from app import accounts, auth, boards, db, jobs
 from app.config import get_settings
 from app.llm import factory
 from app.llm.base import GenerationError
 from app.models import GenerateRequest
 from app.pricing import estimate_cost
-from app.ratelimit import AttemptLimiter, RateLimiter
+from app.ratelimit import RateLimiter
 from app.render import RenderError, render_paper
 
 log = logging.getLogger(__name__)
@@ -31,16 +29,19 @@ async def lifespan(app: FastAPI):
     s = get_settings()
     s.output_dir.mkdir(parents=True, exist_ok=True)
     jobs.cleanup_old_jobs()
-    if auth.auth_enabled(s):
-        auth.parse_codes(s.access_codes)  # fail fast on a malformed ACCESS_CODES
+    db.init_db()
+    if not s.auth_required:
+        log.warning("AUTH_REQUIRED=false: sign-in is OFF and anyone who can reach the server can generate papers")
+    else:
         if not s.secret_key:
             log.warning("SECRET_KEY is not set: sessions will end whenever the server restarts")
-    else:
-        log.warning("ACCESS_CODES is empty: sign-in is OFF and anyone who can reach the server can generate papers")
+        if not db.has_any_user():
+            log.warning("No accounts yet: create the first admin with  python -m app.manage create-admin")
     yield
 
 
 app = FastAPI(title="Question Paper Creator", lifespan=lifespan)
+app.include_router(accounts.router)
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -119,60 +120,8 @@ def default_blueprint(
     }
 
 
-# ---------- sign-in ----------
-
 def _client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
-
-
-def _login_limiter() -> AttemptLimiter:
-    if not hasattr(app.state, "login_limiter"):
-        app.state.login_limiter = AttemptLimiter(get_settings().login_attempts_per_15_min, 15 * 60)
-    return app.state.login_limiter
-
-
-class SignIn(BaseModel):
-    code: str = Field(max_length=200)
-
-
-@app.get("/api/session")
-def session(request: Request):
-    s = get_settings()
-    if not auth.auth_enabled(s):
-        return {"auth_required": False, "signed_in": True, "name": None}
-    name = auth.read_token(request.cookies.get(auth.COOKIE), s)
-    return {"auth_required": True, "signed_in": name is not None, "name": name}
-
-
-@app.post("/api/session")
-def sign_in(body: SignIn, request: Request, response: Response):
-    s = get_settings()
-    if not auth.auth_enabled(s):
-        return {"signed_in": True, "name": None}
-    ip = _client_ip(request)
-    limiter = _login_limiter()
-    wait = limiter.blocked(ip)
-    if wait:
-        raise HTTPException(429, "অনেকবার ভুল কোড দেওয়া হয়েছে। ১৫ মিনিট পরে আবার চেষ্টা করুন।",
-                            headers={"Retry-After": str(wait)})
-    name = auth.check_code(body.code, s)
-    if name is None:
-        limiter.failed(ip)
-        log.info("failed sign-in from %s", ip)
-        raise HTTPException(401, "এই কোডটি ঠিক নয়। আবার দেখে লিখুন।")
-    limiter.succeeded(ip)
-    response.set_cookie(
-        auth.COOKIE, auth.make_token(name, s), max_age=s.session_days * 86400,
-        httponly=True, samesite="lax", secure=request.url.scheme == "https", path="/",
-    )
-    log.info("sign-in: %s", name)
-    return {"signed_in": True, "name": name}
-
-
-@app.delete("/api/session")
-def sign_out(response: Response):
-    response.delete_cookie(auth.COOKIE, path="/")
-    return {"signed_in": False}
 
 
 # ---------- paper generation (background jobs) ----------
@@ -191,10 +140,11 @@ class JobFailure(Exception):
 
 
 @app.post("/api/papers", status_code=202)
-async def create_paper(req: GenerateRequest, request: Request, teacher: str | None = Depends(auth.current_teacher)):
+async def create_paper(req: GenerateRequest, request: Request, user: db.User | None = Depends(auth.current_user)):
     """Start generating a paper. Poll GET /api/papers/{job_id} until status is done or failed."""
     limiter = _limiter()
-    key = f"teacher:{teacher}" if teacher else f"ip:{_client_ip(request)}"
+    owner = user.id if user else None
+    key = f"user:{owner}" if user else f"ip:{_client_ip(request)}"
     rejection = limiter.acquire(key)
     if rejection:
         log.info("rate limited %s: %s", key, rejection.message)
@@ -203,21 +153,21 @@ async def create_paper(req: GenerateRequest, request: Request, teacher: str | No
     try:
         await run_in_threadpool(jobs.cleanup_old_jobs)  # keep disk use bounded on long-running servers
         job_id, job_path = jobs.new_job_dir()
-        jobs.write_status(job_path, {"status": "pending", "owner": teacher, "created": time.time()})
+        jobs.write_status(job_path, {"status": "pending", "owner": owner, "created": time.time()})
     except Exception:
         limiter.release()
         raise
 
-    task = asyncio.create_task(_run_job(job_id, job_path, req, teacher, limiter))
+    task = asyncio.create_task(_run_job(job_id, job_path, req, owner, limiter))
     RUNNING[job_id] = task
     task.add_done_callback(lambda _t: RUNNING.pop(job_id, None))
-    log.info("job %s started by %s", job_id, teacher or key)
+    log.info("job %s started by %s", job_id, key)
     return {"job_id": job_id, "status": "pending", "status_url": f"/api/papers/{job_id}"}
 
 
-async def _run_job(job_id: str, job_path: Path, req: GenerateRequest, teacher: str | None,
+async def _run_job(job_id: str, job_path: Path, req: GenerateRequest, owner: int | None,
                    limiter: RateLimiter) -> None:
-    status = jobs.read_status(job_path) or {"owner": teacher, "created": time.time()}
+    status = jobs.read_status(job_path) or {"owner": owner, "created": time.time()}
     try:
         result = await _generate(req, job_id, job_path)
         status.update(status="done", finished=time.time(), result=result)
@@ -229,6 +179,12 @@ async def _run_job(job_id: str, job_path: Path, req: GenerateRequest, teacher: s
     finally:
         limiter.release()
     jobs.write_status(job_path, status)
+    cost = (status.get("result") or {}).get("cost", {}).get("usd")
+    try:
+        await run_in_threadpool(db.log_paper, job_id, owner, req.class_level, req.subject, req.full_marks,
+                                req.semester, status["status"], cost)
+    except Exception:
+        log.exception("could not log paper %s", job_id)
 
 
 async def _generate(req: GenerateRequest, job_id: str, job_path: Path) -> dict:
@@ -260,18 +216,18 @@ async def _generate(req: GenerateRequest, job_id: str, job_path: Path) -> dict:
     }
 
 
-def _own_job(job_id: str, teacher: str | None) -> tuple[Path, dict]:
-    """The job's folder and status, if it exists and belongs to this teacher (404 otherwise, never 403)."""
+def _own_job(job_id: str, user: db.User | None) -> tuple[Path, dict]:
+    """The job's folder and status, if it exists and belongs to this user (404 otherwise, never 403)."""
     d = jobs.job_dir(job_id)
     status = jobs.read_status(d) if d else None
-    if d is None or status is None or status.get("owner") != teacher:
+    if d is None or status is None or status.get("owner") != (user.id if user else None):
         raise HTTPException(404, "প্রশ্নপত্রটি পাওয়া যায়নি বা মেয়াদ শেষ হয়ে গেছে।")
     return d, status
 
 
 @app.get("/api/papers/{job_id}")
-def job_status(job_id: str, teacher: str | None = Depends(auth.current_teacher)):
-    d, status = _own_job(job_id, teacher)
+def job_status(job_id: str, user: db.User | None = Depends(auth.current_user)):
+    d, status = _own_job(job_id, user)
     state = status.get("status")
     if state == "pending" and job_id not in RUNNING:
         state = "failed"  # the server restarted while this paper was being written
@@ -289,10 +245,10 @@ def job_status(job_id: str, teacher: str | None = Depends(auth.current_teacher))
 
 
 @app.get("/api/papers/{job_id}/{name}")
-def download(job_id: str, name: str, teacher: str | None = Depends(auth.current_teacher)):
+def download(job_id: str, name: str, user: db.User | None = Depends(auth.current_user)):
     if name not in {"paper.pdf", "key.pdf", "paper.json"}:
         raise HTTPException(404)
-    d, _ = _own_job(job_id, teacher)
+    d, _ = _own_job(job_id, user)
     if not (d / name).is_file():
         raise HTTPException(404, "প্রশ্নপত্রটি পাওয়া যায়নি বা মেয়াদ শেষ হয়ে গেছে।")
     media = "application/json" if name.endswith(".json") else "application/pdf"

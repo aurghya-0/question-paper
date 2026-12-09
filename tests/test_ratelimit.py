@@ -67,7 +67,7 @@ class FakeGenerator:
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(get_settings(), "output_dir", tmp_path)
-    monkeypatch.setattr(get_settings(), "access_codes", "")
+    monkeypatch.setattr(get_settings(), "auth_required", False)
     monkeypatch.setattr(factory, "get_generator", lambda: FakeGenerator())
     with TestClient(main.app) as c:
         main.app.state.limiter = RateLimiter(per_ip_per_hour=1, per_day=0, max_concurrent=0)
