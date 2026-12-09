@@ -88,3 +88,33 @@ class RateLimiter:
 
 def _bn(n: int) -> str:
     return str(n).translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
+
+
+class AttemptLimiter:
+    """Counts failed sign-in attempts per key in a rolling window (slows down code guessing)."""
+
+    def __init__(self, max_attempts: int, window_seconds: float, clock: Callable[[], float] = time.time):
+        self.max_attempts = max_attempts
+        self.window = window_seconds
+        self.clock = clock
+        self._fails: dict[str, deque[float]] = {}
+
+    def _recent(self, key: str) -> deque[float]:
+        now = self.clock()
+        fails = self._fails.setdefault(key, deque())
+        while fails and fails[0] <= now - self.window:
+            fails.popleft()
+        return fails
+
+    def blocked(self, key: str) -> int:
+        """Seconds until the key may try again, 0 if allowed."""
+        fails = self._recent(key)
+        if self.max_attempts and len(fails) >= self.max_attempts:
+            return int(fails[0] + self.window - self.clock()) + 1
+        return 0
+
+    def failed(self, key: str) -> None:
+        self._recent(key).append(self.clock())
+
+    def succeeded(self, key: str) -> None:
+        self._fails.pop(key, None)

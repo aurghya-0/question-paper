@@ -177,23 +177,48 @@ function buildRequest() {
   };
 }
 
+// The paper is written in the background on the server; we poll its status. The running job is kept in
+// localStorage so a reload (or a phone killing the tab) picks it up again.
+
+const JOB_KEY = "qp-job-v1";
+const POLL_MS = 3000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let timer = null;
 
-function setWorking(on) {
+function setWorking(on, startedAt = Date.now(), marks = Number(checked("marks"))) {
   $("form").hidden = on;
   document.querySelector(".lede").hidden = on;
   $("working").hidden = !on;
   $("submit").disabled = on;
   clearInterval(timer);
   if (on) {
-    const start = Date.now();
-    $("elapsed").textContent = bn(0);
-    const marks = Number(checked("marks"));
+    const tick = () => { $("elapsed").textContent = bn(Math.max(0, Math.round((Date.now() - startedAt) / 1000))); };
+    tick();
     $("estimate").textContent = marks > 50 ? "দুই-তিন মিনিট" : "এক মিনিটের মতো";
-    timer = setInterval(() => { $("elapsed").textContent = bn(Math.round((Date.now() - start) / 1000)); }, 1000);
+    timer = setInterval(tick, 1000);
     window.scrollTo({ top: 0 });
   }
 }
+
+async function call(url, options = {}) {
+  const res = await fetch(url, { credentials: "same-origin", ...options });
+  const data = await res.json().catch(() => null);
+  return { res, data };
+}
+
+function showRequestError(res, data) {
+  const detail = typeof data?.detail === "string" ? data.detail : null;
+  if (res.status === 429 && detail) return showError(detail);
+  if (res.status === 422) {
+    const list = Array.isArray(data?.detail) ? data.detail.map((d) => d.msg).join("; ") : null;
+    return showError("কিছু তথ্য ঠিক নেই। শ্রেণি, বিষয় আর পূর্ণমান আবার দেখে নিন।", list);
+  }
+  showError("প্রশ্নপত্র তৈরি করা যায়নি। একটু পরে আবার চেষ্টা করুন।", detail);
+}
+
+const saveJob = (job) => { try { localStorage.setItem(JOB_KEY, JSON.stringify(job)); } catch { /* ignore */ } };
+const clearJob = () => { try { localStorage.removeItem(JOB_KEY); } catch { /* ignore */ } };
+const loadJob = () => { try { return JSON.parse(localStorage.getItem(JOB_KEY)); } catch { return null; } };
 
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -204,31 +229,99 @@ $("form").addEventListener("submit", async (e) => {
   setWorking(true);
   let res, data;
   try {
-    res = await fetch("/api/papers", {
+    ({ res, data } = await call("/api/papers", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
-    });
-    data = await res.json().catch(() => null);
+    }));
   } catch {
     setWorking(false);
-    showError("সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
-    return;
+    return showError("সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
   }
-  setWorking(false);
+  if (res.status === 401) { setWorking(false); return showSignIn(); }
+  if (res.status !== 202 || !data?.job_id) { setWorking(false); return showRequestError(res, data); }
 
-  if (res.ok && data) return showResult(body, data);
-  if (res.status === 429 && typeof data?.detail === "string") return showError(data.detail);
-  if (res.status === 422) {
-    const detail = Array.isArray(data?.detail) ? data.detail.map((d) => d.msg).join("; ") : null;
-    return showError("কিছু তথ্য ঠিক নেই। শ্রেণি, বিষয় আর পূর্ণমান আবার দেখে নিন।", detail);
+  const job = { id: data.job_id, started: Date.now(), marks: body.full_marks };
+  saveJob(job);
+  pollJob(job);
+});
+
+async function pollJob(job) {
+  setWorking(true, job.started, job.marks);
+  let networkErrors = 0;
+  for (;;) {
+    await sleep(POLL_MS);
+    let res, data;
+    try {
+      ({ res, data } = await call(`/api/papers/${job.id}`));
+      networkErrors = 0;
+    } catch {
+      if (++networkErrors < 20) continue;  // about a minute of no connection: give up
+      setWorking(false);
+      return showError("সার্ভারের সঙ্গে যোগাযোগ বিচ্ছিন্ন হয়েছে। পাতাটি আবার খুললে প্রশ্নপত্রটি পাওয়া যাবে।");
+    }
+    if (res.status === 401) { clearJob(); setWorking(false); return showSignIn(); }
+    if (!res.ok) { clearJob(); setWorking(false); return showRequestError(res, data); }
+    if (data.status === "pending") continue;
+
+    clearJob();
+    setWorking(false);
+    if (data.status === "done") return showResult(data);
+    return showError("প্রশ্নপত্র তৈরি করা যায়নি। একটু পরে আবার চেষ্টা করুন।", data.error);
   }
-  showError("প্রশ্নপত্র তৈরি করা যায়নি। একটু পরে আবার চেষ্টা করুন।", typeof data?.detail === "string" ? data.detail : null);
+}
+
+// ---------- sign-in ----------
+
+function showSignIn() {
+  for (const id of ["form", "working", "result", "who"]) $(id).hidden = true;
+  document.querySelector(".lede").hidden = true;
+  $("signin").hidden = false;
+  $("signin-error").hidden = true;
+  $("code").value = "";
+  $("code").focus();
+}
+
+function showApp(name) {
+  $("signin").hidden = true;
+  $("form").hidden = false;
+  document.querySelector(".lede").hidden = false;
+  $("who").hidden = !name;
+  if (name) $("who-name").textContent = name;
+}
+
+$("signin-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const code = $("code").value.trim();
+  const err = $("signin-error");
+  if (!code) { err.textContent = "প্রবেশ কোডটি লিখুন।"; err.hidden = false; return; }
+  $("signin-button").disabled = true;
+  try {
+    const { res, data } = await call("/api/session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code }),
+    });
+    if (res.ok) return showApp(data?.name);
+    err.textContent = typeof data?.detail === "string" ? data.detail : "প্রবেশ করা যায়নি। আবার চেষ্টা করুন।";
+    err.hidden = false;
+  } catch {
+    err.textContent = "সার্ভারে পৌঁছানো যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।";
+    err.hidden = false;
+  } finally {
+    $("signin-button").disabled = false;
+  }
+});
+
+$("sign-out").addEventListener("click", async () => {
+  await call("/api/session", { method: "DELETE" }).catch(() => null);
+  clearJob();
+  showSignIn();
 });
 
 // ---------- result ----------
 
-function showResult(req, data) {
+function showResult(data) {
   const p = data.paper;
   const subj = subjectInfo();
   const questions = p.sections.reduce((n, s) => n + s.questions.length, 0);
@@ -340,4 +433,13 @@ $("again").addEventListener("click", () => {
   }
   renderClasses();
   restore();
+
+  let session = { auth_required: false, signed_in: true, name: null };
+  try { ({ data: session } = await call("/api/session")); } catch { /* treat as signed in; API calls will say otherwise */ }
+  if (session?.auth_required && !session.signed_in) return showSignIn();
+  showApp(session?.name);
+
+  const job = loadJob();
+  if (job && Date.now() - job.started < 15 * 60 * 1000) pollJob(job);
+  else clearJob();
 })();

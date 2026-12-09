@@ -8,7 +8,8 @@ by the server. Full design and status: [plan.md](plan.md).
 - Python 3.12+, FastAPI, Uvicorn, Pydantic v2, pydantic-settings
 - `anthropic` SDK, Claude Sonnet (`claude-sonnet-5-5`) — the only LLM provider
 - `typst` CLI 0.15.x, called via subprocess
-- Fonts: Noto Serif Bengali (Docker: Debian `fonts-noto-core`), Nirmala UI fallback on Windows
+- Fonts shipped in `fonts/` (OFL): Noto Sans Bengali + Noto Sans for Bengali papers; Libertinus Serif (built into
+  typst) for English papers. No system fonts needed.
 
 ## Commands
 ```powershell
@@ -42,9 +43,17 @@ docker build -t question-paper .   # then: docker run -p 8000:8000 --env-file .e
 9. **Two scopes.** `scope="topic"` needs a topic; `scope="syllabus"` covers the whole class syllabus (topic is
    dropped, header shows "সম্পূর্ণ পাঠ্যক্রম"). There is no syllabus data in the repo: Claude uses its own knowledge
    of the current WB syllabus, so a teacher should check chapter coverage.
-10. **Rate limits guard API spend** (`app/ratelimit.py`): per-IP per hour, a daily total (IST), and max concurrent
-   generations; 429 + `Retry-After` with a Bengali message. State is in memory, so run **one** uvicorn worker, and
-   behind a proxy set `FORWARDED_ALLOW_IPS` so the real client IP is used.
+10. **Rate limits guard API spend** (`app/ratelimit.py`): per teacher (or per IP when sign-in is off) per hour, a
+   daily total (IST), and max concurrent generations; 429 + `Retry-After` with a Bengali message. State is in
+   memory, so run **one** uvicorn worker; behind a proxy set `FORWARDED_ALLOW_IPS` so the real client IP is used.
+11. **Sign-in by access code** (`app/auth.py`). `ACCESS_CODES="name=code;..."`; a correct code gives an HMAC-signed,
+   HttpOnly cookie (`SECRET_KEY`, `SESSION_DAYS`). Removing a code revokes that teacher's sessions. Wrong codes are
+   limited per IP (`LOGIN_ATTEMPTS_PER_15_MIN`). Empty `ACCESS_CODES` = sign-in off (logged as a warning).
+   `/`, `/static`, `/api/meta`, `/api/session` and `/healthz` are public; everything under `/api/papers` is not.
+12. **Generation runs as a background job.** `POST /api/papers` → 202 `{job_id}`; the job is an asyncio task in
+   this process, its state in `output/<job>/status.json` (pending → done | failed, plus `owner`). Clients poll
+   `GET /api/papers/{job_id}`. A job "pending" on disk but not in `main.RUNNING` was cut off by a restart and is
+   reported as failed. Teachers only see their own jobs (404 otherwise, never 403). Never serve `status.json`.
 
 ## Claude specifics
 - Model from `CLAUDE_MODEL` (default `claude-sonnet-5-5`), effort from `CLAUDE_EFFORT` (default `medium`).
@@ -58,7 +67,8 @@ docker build -t question-paper .   # then: docker run -p 8000:8000 --env-file .e
 - Sarvam AI was tried and dropped (Dec 2026): it ignored mark totals and returned "..." placeholders.
 
 ## Config (`.env`, see `.env.example`)
-`ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `RATE_LIMIT_PER_IP_PER_HOUR`, `DAILY_PAPER_LIMIT`,
+`ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `ACCESS_CODES`, `SECRET_KEY`, `SESSION_DAYS`,
+`LOGIN_ATTEMPTS_PER_15_MIN`, `PRICE_*_PER_MTOK`, `USD_TO_INR`, `RATE_LIMIT_PER_IP_PER_HOUR`, `DAILY_PAPER_LIMIT`,
 `MAX_CONCURRENT_GENERATIONS`, `TYPST_BIN`, `OUTPUT_DIR`, `JOB_TTL_HOURS`, `TYPST_TIMEOUT_SECONDS`. Never commit `.env`; never expose keys to the frontend.
 
 ## Frontend (`static/`: index.html, app.css, app.js — no build step)
@@ -67,7 +77,9 @@ docker build -t question-paper .   # then: docker run -p 8000:8000 --env-file .e
   circled in ballpoint blue (`--ink`). The circle is the one bold element; keep everything else quiet.
 - Fonts from Google Fonts: Tiro Bangla (headings), Anek Bangla (UI). Keep touch targets ≥ 44px, visible
   focus, `prefers-reduced-motion` respected. Only motion: the ink line while a paper is being written.
-- Class, subject, marks, time, school and exam names are remembered in `localStorage`.
+- Class, subject, scope, marks, time, school and exam names are remembered in `localStorage`; so is a running
+  job (`qp-job-v1`), so a reload resumes polling.
+- Shows a sign-in screen when `/api/session` says so, or on any 401. The result shows the approximate API cost.
 
 ## Conventions
 - Type hints everywhere; async route handlers; the generator is async.
@@ -76,10 +88,10 @@ docker build -t question-paper .   # then: docker run -p 8000:8000 --env-file .e
   (`boards.ENGLISH_LANGUAGE_SUBJECTS`) default to `en`. The template prints Bengali numerals, ক/খ/গ/ঘ options and
   "অথবা" for `bn` papers. Prompts must ask for natural textbook Bengali with WB textbook terms (e.g. উষ্ণতা, not
   তাপমাত্রা), not translated English.
-- Fonts: Bengali papers use the Bengali font first (Noto Serif Bengali → Nirmala UI fallback on Windows). After any
+- Fonts: Bengali papers use Noto Sans Bengali, then Noto Sans for Latin text (both in `fonts/`). After any
   template change, run `python scripts/render_fixture.py` and look at the `bn` PDF, not just the tests.
 - Unicode super/subscripts (10⁻²³, CO₂) are rewritten to `super`/`sub` by show rules in the template, because
-  Nirmala UI lacks ⁻ and ⁰. Keep the prompt telling the model to use Unicode notation in plain text.
+  some fonts (Nirmala UI) lack ⁻ and ⁰. Keep the prompt telling the model to use Unicode notation in plain text.
 - Typst gotchas hit so far: `or` is a keyword (can't be a dict key); call a function stored in a dict as `(L.f)(x)`.
 - When changing `Paper`/`Question` fields, update in the same change: `models.py`, `paper.typ`,
   `tests/fixtures/*.json`, and the prompt.

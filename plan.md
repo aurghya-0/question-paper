@@ -230,8 +230,10 @@ polling (`status: pending|done|failed`) in a later phase.
   tested on a 375 px viewport with a real paper (Class 10, 25 marks, ~45 s) and on desktop.
 - **Full-syllabus papers** (`scope="syllabus"`): tested live, Class 10 ভৌতবিজ্ঞান 40 marks; 25 questions spread
   across gases, light, electricity, electrolysis, radioactivity, metallurgy, Haber process, organic chemistry.
-- **Phase 8 hardening (part)**: rate limits (per IP/hour, daily total, concurrency) and Dockerfile (typst 0.15.1 +
-  Debian `fonts-noto-core` for Bengali). The Docker image has not been built yet (no Docker on the dev machine).
+- **Phase 8 hardening**: rate limits (per teacher or IP per hour, daily total, concurrency); access-code sign-in
+  with signed cookies and per-teacher job ownership; generation as background jobs with polling (no proxy timeouts,
+  survives page reloads); per-paper cost estimate; fonts shipped in `fonts/` (Noto Sans Bengali + Noto Sans, OFL);
+  Dockerfile (typst 0.15.1). The Docker image has not been built yet (no Docker on the dev machine).
 - **Sarvam dropped** (Dec 2026): `sarvam-105b` with JSON-schema output never reasoned (`reasoning_tokens=0`),
   missed mark totals, once ran out of tokens, and once returned "..." placeholders for every question.
   Content checks (no placeholders, distinct MCQ options, MCQ answer among options) were added as a result.

@@ -67,6 +67,7 @@ class FakeGenerator:
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(get_settings(), "output_dir", tmp_path)
+    monkeypatch.setattr(get_settings(), "access_codes", "")
     monkeypatch.setattr(factory, "get_generator", lambda: FakeGenerator())
     with TestClient(main.app) as c:
         main.app.state.limiter = RateLimiter(per_ip_per_hour=1, per_day=0, max_concurrent=0)
@@ -75,11 +76,15 @@ def client(tmp_path, monkeypatch):
 
 
 def test_api_returns_429_with_retry_after(client):
+    from tests.test_api import wait_for_job
+
     body = {"class_level": 10, "subject": "physical_science", "topic": "গ্যাস", "full_marks": 40,
             "include_answer_key": False}
-    assert client.post("/api/papers", json=body).status_code == 200
     r = client.post("/api/papers", json=body)
-    assert r.status_code == 429
-    assert int(r.headers["retry-after"]) > 0
-    assert "এক ঘণ্টায়" in r.json()["detail"]
-    assert main.app.state.limiter.in_flight == 0   # slot released after each request
+    assert r.status_code == 202
+    r2 = client.post("/api/papers", json=body)
+    assert r2.status_code == 429
+    assert int(r2.headers["retry-after"]) > 0
+    assert "এক ঘণ্টায়" in r2.json()["detail"]
+    wait_for_job(client, r.json()["job_id"])
+    assert main.app.state.limiter.in_flight == 0   # slot released when the job finished

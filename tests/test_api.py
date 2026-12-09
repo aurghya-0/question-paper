@@ -1,5 +1,6 @@
 import json
 import shutil
+import time
 from pathlib import Path
 
 import pytest
@@ -8,13 +9,15 @@ from fastapi.testclient import TestClient
 from app import main
 from app.config import get_settings
 from app.llm import factory
-from app.llm.base import GenerationError
-from app.llm.base import GenerationResult, Usage
+from app.llm.base import GenerationError, GenerationResult, Usage
 from app.models import Paper
+from app.ratelimit import RateLimiter
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "sample_paper_bn.json").read_text(encoding="utf-8"))
 
 BODY = {"class_level": 10, "subject": "physical_science", "topic": "গ্যাসের আচরণ", "full_marks": 40}
+
+needs_typst = pytest.mark.skipif(shutil.which("typst") is None, reason="typst CLI not installed")
 
 
 class FakeGenerator:
@@ -31,34 +34,66 @@ class FailingGenerator:
         raise GenerationError("nope")
 
 
+def wait_for_job(client, job_id: str, timeout: float = 30) -> dict:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        r = client.get(f"/api/papers/{job_id}")
+        assert r.status_code == 200, r.text
+        if r.json()["status"] != "pending":
+            return r.json()
+        time.sleep(0.05)
+    raise AssertionError("job did not finish")
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    monkeypatch.setattr(get_settings(), "output_dir", tmp_path)
+    s = get_settings()
+    monkeypatch.setattr(s, "output_dir", tmp_path)
+    monkeypatch.setattr(s, "access_codes", "")
     with TestClient(main.app) as c:
+        main.app.state.limiter = RateLimiter(0, 0, 0)
         yield c
+    for attr in ("limiter", "login_limiter"):
+        if hasattr(main.app.state, attr):
+            delattr(main.app.state, attr)
 
 
-@pytest.mark.skipif(shutil.which("typst") is None, reason="typst CLI not installed")
-def test_generate_and_download(client, monkeypatch):
+@needs_typst
+def test_generate_poll_and_download(client, monkeypatch):
     monkeypatch.setattr(factory, "get_generator", lambda: FakeGenerator())
     r = client.post("/api/papers", json=BODY)
-    assert r.status_code == 200, r.text
-    data = r.json()
+    assert r.status_code == 202, r.text
+    job = r.json()
+    assert job["status"] == "pending" and job["status_url"] == f"/api/papers/{job['job_id']}"
+
+    data = wait_for_job(client, job["job_id"])
+    assert data["status"] == "done"
     # 1000 in × $2 + 4000 cache reads × $0.10 + 6000 out × $10, per million tokens
     assert data["cost"]["usd"] == pytest.approx(0.0624)
-    assert data["cost"]["api_calls"] == 1
+    assert data["paper"]["full_marks"] == 40
     for url in (data["paper_url"], data["key_url"]):
         pdf = client.get(url)
         assert pdf.status_code == 200
         assert pdf.content.startswith(b"%PDF")
         assert "attachment" in pdf.headers["content-disposition"]
+    assert main.app.state.limiter.in_flight == 0
 
 
-def test_generation_error_is_502(client, monkeypatch):
+def test_generation_error_marks_job_failed(client, monkeypatch):
     monkeypatch.setattr(factory, "get_generator", lambda: FailingGenerator())
     r = client.post("/api/papers", json=BODY)
-    assert r.status_code == 502
-    assert r.json()["detail"] == "nope"
+    assert r.status_code == 202
+    data = wait_for_job(client, r.json()["job_id"])
+    assert data == {**data, "status": "failed", "error": "nope"}
+
+
+def test_job_interrupted_by_restart_reports_failed(client, monkeypatch):
+    from app import jobs
+
+    job_id, path = jobs.new_job_dir()
+    jobs.write_status(path, {"status": "pending", "owner": None, "created": time.time()})
+    data = client.get(f"/api/papers/{job_id}").json()
+    assert data["status"] == "failed" and "আবার তৈরি" in data["error"]
 
 
 def test_invalid_request_is_422(client):
@@ -70,6 +105,8 @@ def test_download_rejects_bad_ids(client):
     assert client.get("/api/papers/..%2F..%2Fapp/paper.pdf").status_code == 404
     assert client.get("/api/papers/" + "0" * 32 + "/paper.pdf").status_code == 404
     assert client.get("/api/papers/" + "0" * 32 + "/paper.typ").status_code == 404
+    assert client.get("/api/papers/" + "0" * 32 + "/status.json").status_code == 404
+    assert client.get("/api/papers/" + "0" * 32).status_code == 404
 
 
 def test_meta_lists_bengali_subjects(client):
@@ -85,3 +122,7 @@ def test_home_page_and_assets_are_served(client):
     assert r.status_code == 200 and "প্রশ্নপত্র তৈরি" in r.text
     for asset in ("/static/app.css", "/static/app.js"):
         assert client.get(asset).status_code == 200
+
+
+def test_session_when_sign_in_is_off(client):
+    assert client.get("/api/session").json() == {"auth_required": False, "signed_in": True, "name": None}

@@ -1,3 +1,5 @@
+import json
+import os
 import re
 import shutil
 import time
@@ -22,6 +24,23 @@ def job_dir(job_id: str) -> Path | None:
         return None
     path = get_settings().output_dir / job_id
     return path if path.is_dir() else None
+
+
+STATUS_FILE = "status.json"
+
+
+def write_status(path: Path, status: dict) -> None:
+    """Atomically replace the job's status.json (pending -> done | failed)."""
+    tmp = path / (STATUS_FILE + ".tmp")
+    tmp.write_text(json.dumps(status, ensure_ascii=False), encoding="utf-8")
+    os.replace(tmp, path / STATUS_FILE)
+
+
+def read_status(path: Path) -> dict | None:
+    try:
+        return json.loads((path / STATUS_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 def cleanup_old_jobs() -> int:

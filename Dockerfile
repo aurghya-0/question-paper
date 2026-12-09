@@ -27,12 +27,8 @@ RUN set -eux; \
 # ---- app ----------------------------------------------------------------------------------------
 FROM python:3.12-slim
 
-# fonts-noto-core provides Noto Serif/Sans Bengali, which the template uses first for Bengali papers.
-# (Libertinus Serif for English papers is built into typst.)
-RUN apt-get update \
- && apt-get install -y --no-install-recommends fonts-noto-core \
- && rm -rf /var/lib/apt/lists/*
-
+# Fonts ship in fonts/ (Noto Sans Bengali + Noto Sans, OFL) and are passed to typst with --font-path;
+# Libertinus Serif for English papers is built into typst. No system font packages needed.
 COPY --from=typst /usr/local/bin/typst /usr/local/bin/typst
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

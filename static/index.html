@@ -15,7 +15,21 @@
     <header class="masthead">
       <h1>প্রশ্নপত্র তৈরি</h1>
       <p class="lede">শ্রেণি, বিষয় আর অধ্যায় বেছে নিন। ছাপার উপযোগী প্রশ্নপত্র আর উত্তরসংকেত PDF হিসেবে পাবেন।</p>
+      <p class="who" id="who" hidden>প্রবেশ করেছেন: <span id="who-name"></span>। <button type="button" class="link" id="sign-out">বেরিয়ে যান</button></p>
     </header>
+
+    <section class="signin" id="signin" hidden>
+      <h2>প্রবেশ করুন</h2>
+      <p class="hint">বিদ্যালয় থেকে পাওয়া প্রবেশ কোডটি লিখুন। একবার প্রবেশ করলে এই ফোনে ৩০ দিন আর লাগবে না।</p>
+      <form id="signin-form" novalidate>
+        <label class="field">
+          <span>প্রবেশ কোড</span>
+          <input id="code" name="code" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" maxlength="200">
+        </label>
+        <p class="error" id="signin-error" role="alert" hidden></p>
+        <button type="submit" class="btn btn-ink" id="signin-button">প্রবেশ করুন</button>
+      </form>
+    </section>
 
     <form id="form" novalidate>
       <fieldset class="step">

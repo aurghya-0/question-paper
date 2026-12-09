@@ -24,7 +24,15 @@ class Settings(BaseSettings):
     price_cache_read_per_mtok: float = 0.10
     usd_to_inr: float = 88.0  # rough exchange rate for the rupee figure
 
-    # Limits on paper generation (0 = no limit). See app/ratelimit.py.
+    # Sign-in (app/auth.py). Empty ACCESS_CODES = sign-in off. SECRET_KEY signs session cookies; set a long
+    # random value in production, or every restart signs everyone out.
+    access_codes: str = ""
+    secret_key: str = ""
+    session_days: int = 30
+    login_attempts_per_15_min: int = 10
+
+    # Limits on paper generation (0 = no limit). Counted per teacher when sign-in is on, else per IP.
+    # See app/ratelimit.py.
     rate_limit_per_ip_per_hour: int = 10
     daily_paper_limit: int = 300
     max_concurrent_generations: int = 4

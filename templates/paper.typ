@@ -78,9 +78,10 @@
   margin: (x: 1.8cm, top: 1.6cm, bottom: 1.8cm),
   footer: context align(center, text(9pt, num(counter(page).get().first()))),
 )
-// Bengali papers: Bengali font first so Latin letters/digits inside Bengali text match its size and weight.
-// English papers: Latin font first, Bengali fonts only as per-character fallback.
-#let bengali-fonts = ("Noto Serif Bengali", "Nirmala UI")
+// Bengali papers: Noto Sans Bengali, with Noto Sans for the Latin letters/digits inside Bengali text (both shipped
+// in fonts/, so every server renders the same). English papers: Libertinus Serif (built into typst).
+
+#let bengali-fonts = ("Noto Sans Bengali", "Noto Sans")
 #set text(
   font: if is-bn { bengali-fonts + ("Libertinus Serif",) } else { ("Libertinus Serif",) + bengali-fonts },
   size: 11.5pt,
