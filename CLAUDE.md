@@ -105,7 +105,7 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 
 ## Frontend (`static/`: index.html, app.css, app.js — no build step)
 - Mobile first, Bengali UI (polite আপনি forms). Served at `/` by FastAPI; data from `/api/meta`, `POST /api/papers`.
-- Look: WB answer script — ruled paper, red double margin line, step numbers ১–৪ in the margin, and chosen options
+- Look: WB answer script — plain paper (ruled lines were removed as too busy), one soft red margin line, step numbers ১–৪ in the margin, and chosen options
   circled in ballpoint blue (`--ink`). The circle is the one bold element; keep everything else quiet.
 - Fonts from Google Fonts: Tiro Bangla (headings), Anek Bangla (UI). Keep touch targets ≥ 44px, visible
   focus, `prefers-reduced-motion` respected. Only motion: the ink line while a paper is being written.

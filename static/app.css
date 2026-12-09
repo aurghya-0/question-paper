@@ -1,7 +1,7 @@
-/* Answer-script look: ruled paper, red double margin, ballpoint-blue ink for anything the teacher chooses. */
+/* Answer-script look: plain paper, a soft red margin line, ballpoint-blue ink for anything the teacher chooses. */
 
 :root {
-  --paper: #FBFCFE;
+  --paper: #FCFCFA;
   --rule: #D9E4F0;
   --margin: #D2353F;
   --ink: #1D3F9A;
@@ -30,10 +30,7 @@ body {
   font-size: 1.0625rem;
   line-height: 1.6;
   color: var(--graphite);
-  background-color: var(--paper);
-  background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px));
-  background-size: 100% var(--line);
-  background-attachment: local;
+  background: var(--paper);   /* plain: the ruled lines made the page too busy */
 }
 
 /* ---------- the sheet and its margin ---------- */
@@ -46,16 +43,15 @@ body {
   min-height: 100dvh;
 }
 
-.sheet::before {               /* red double margin line, full height */
+.sheet::before {               /* the answer script's margin: one soft red line, full height */
   content: "";
   position: absolute;
   top: 0;
   bottom: 0;
   left: var(--gutter);
-  width: 5px;
+  width: 0;
   border-left: 1.5px solid var(--margin);
-  border-right: 1px solid var(--margin);
-  opacity: .8;
+  opacity: .35;
   pointer-events: none;
 }
 
@@ -796,9 +792,7 @@ a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .
     max-width: none;
     margin: 0;
     padding: 1.5rem 2rem 0 calc(var(--gutter) + 1.25rem);
-    background-color: var(--paper);
-    background-image: linear-gradient(to bottom, transparent calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px));
-    background-size: 100% var(--line);
+    background: var(--paper);
     box-shadow: 1px 0 0 var(--rule);
   }
   .app-shell:not(.with-paper) .sheet {      /* history and admin: a wide page */
