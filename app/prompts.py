@@ -57,7 +57,7 @@ def build_user_prompt(req: GenerateRequest, language: str) -> str:
         f"- board: {board}",
         f"- class_level: {req.class_level}",
         f"- subject: {subject}",
-        f"- topic: {req.topic if req.scope == 'topic' else boards.FULL_SYLLABUS_LABEL[language]}",
+        f"- topic: {req.topic if req.scope == 'topic' else boards.full_syllabus_label(language, req.semester)}",
         f"- language: {language}",
         f"- full_marks: {req.full_marks}",
         f"- duration_minutes: {req.duration_minutes}",
@@ -66,17 +66,39 @@ def build_user_prompt(req: GenerateRequest, language: str) -> str:
         lines.append(f"- exam_name: {req.exam_name}")
     if req.school_name:
         lines.append(f"- school_name: {req.school_name}")
+    if req.semester is not None:
+        sem = req.semester
+        lines += [
+            "",
+            f"This is a WBCHSE Semester {sem} examination paper (Class {req.class_level}). The Council splits each "
+            f"subject's syllabus between semesters: use only the units prescribed for Semester {sem} of the current "
+            "WBCHSE syllabus for this subject.",
+        ]
+        if sem in boards.MCQ_SEMESTERS:
+            lines += [
+                f"- Semester {sem} is an MCQ examination answered on an OMR sheet: every question is type mcq, "
+                "1 mark, exactly 4 options, exactly one correct option, no 'all/none of the above'.",
+                "- Make the questions test understanding and application, not only recall; include numerical or "
+                "assertion-based items where the subject suits them.",
+                "- general_instructions should tell students to mark answers on the OMR sheet.",
+            ]
+        else:
+            lines += [
+                f"- Semester {sem} is a written examination of short-answer and descriptive questions; no MCQs.",
+                "- Long questions with an or_question must offer a genuinely different question of equal difficulty.",
+            ]
     if req.scope == "syllabus":
         lines += [
             "",
             "This is a full-syllabus paper (like a final or test examination). Cover the whole current "
-            f"{boards.board_for_class(req.class_level)} syllabus for this class and subject:",
+            f"{boards.board_for_class(req.class_level)} syllabus for this class and subject"
+            + (f" prescribed for Semester {req.semester}:" if req.semester else ":"),
             "- Spread the questions across all the chapters/units, roughly in proportion to their weight in the "
             "syllabus. No single chapter should carry more than about a quarter of the marks.",
             "- Within each section, mix chapters rather than grouping one chapter's questions together.",
             "- Every question must come from a chapter of the current textbook for this class.",
         ]
-    lines += ["", boards.pattern_guidance(req.class_level, req.full_marks, language)]
+    lines += ["", boards.pattern_guidance(req.class_level, req.full_marks, language, req.semester)]
     if req.notes:
         lines += ["", "Teacher's notes (follow them if they fit the rules above):", req.notes]
     return "\n".join(lines)

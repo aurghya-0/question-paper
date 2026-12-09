@@ -50,10 +50,14 @@
   "5": "পঞ্চম", "6": "ষষ্ঠ", "7": "সপ্তম", "8": "অষ্টম",
   "9": "নবম", "10": "দশম", "11": "একাদশ", "12": "দ্বাদশ",
 )
-#let class-label = if is-bn {
-  bn-class.at(str(p.class_level)) + " শ্রেণি"
-} else {
-  "Class " + numbering("I", p.class_level)
+#let semester = p.at("semester", default: none)
+#let class-label = {
+  let c = if is-bn { bn-class.at(str(p.class_level)) + " শ্রেণি" } else { "Class " + numbering("I", p.class_level) }
+  if semester == none { c } else if is-bn {
+    c + ", " + ("প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ").at(semester - 1) + " সেমিস্টার"
+  } else {
+    c + ", Semester " + numbering("I", semester)
+  }
 }
 
 #let duration-label = {

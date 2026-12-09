@@ -99,7 +99,8 @@ class QuestionGenerator(ABC):
             board=boards.board_for_class(req.class_level),
             class_level=req.class_level,
             subject=boards.subject_name(req.subject, req.class_level, language),
-            topic=req.topic or boards.FULL_SYLLABUS_LABEL[language],
+            topic=req.topic or boards.full_syllabus_label(language, req.semester),
+            semester=req.semester,
             language=language,
             full_marks=req.full_marks,
             duration_minutes=req.duration_minutes,
@@ -111,7 +112,8 @@ class QuestionGenerator(ABC):
         except ValidationError:
             # A valid paper is kept as written (it may follow the teacher's notes rather than the blueprint);
             # only a failing one gets its arithmetic fitted to the blueprint before re-checking.
-            if not _fit_to_blueprint(data, boards.blueprint(req.class_level, req.full_marks, language)):
+            plan = boards.blueprint(req.class_level, req.full_marks, language, req.semester)
+            if not _fit_to_blueprint(data, plan):
                 raise
             return Paper.model_validate(data)
 

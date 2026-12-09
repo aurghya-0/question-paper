@@ -72,8 +72,20 @@ def meta():
                 "class_level": c,
                 "board": boards.board_for_class(c),
                 "subjects": [
-                    {"key": k, "bn": bn, "en": en, "default_language": boards.default_language(k)}
+                    {
+                        "key": k, "bn": bn, "en": en, "default_language": boards.default_language(k),
+                        "semester_marks": boards.semester_theory_marks(k) if c >= 11 else None,
+                    }
                     for k, (bn, en) in boards.subjects_for_class(c).items()
+                ],
+                "semesters": [
+                    {
+                        "semester": s,
+                        "kind": "mcq" if s in boards.MCQ_SEMESTERS else "written",
+                        "minutes": boards.semester_minutes(s),
+                        "label_bn": boards.semester_label(s, "bn"),
+                    }
+                    for s in boards.SEMESTERS_FOR_CLASS.get(c, ())
                 ],
             }
             for c in range(5, 13)

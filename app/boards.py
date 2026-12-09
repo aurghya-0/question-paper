@@ -87,6 +87,13 @@ def subject_name(subject: str, class_level: int, language: str) -> str:
 FULL_SYLLABUS_LABEL = {"bn": "সম্পূর্ণ পাঠ্যক্রম", "en": "Full syllabus"}
 
 
+def full_syllabus_label(language: str, semester: int | None = None) -> str:
+    if semester is None:
+        return FULL_SYLLABUS_LABEL[language]
+    ordinal = SEMESTER_ORDINALS[language][semester]
+    return f"{ordinal} সেমিস্টারের সম্পূর্ণ পাঠ্যক্রম" if language == "bn" else f"Full {ordinal} Semester syllabus"
+
+
 SECTION_TITLES = {
     "bn": ["বিভাগ - ক", "বিভাগ - খ", "বিভাগ - গ", "বিভাগ - ঘ", "বিভাগ - ঙ"],
     "en": ["Group - A", "Group - B", "Group - C", "Group - D", "Group - E"],
@@ -107,12 +114,85 @@ class SectionPlan:
         return self.marks_each * self.count
 
 
-def blueprint(class_level: int, full_marks: int, language: str) -> list[SectionPlan]:
+# ---------- WBCHSE semester system (Classes 11-12) ----------
+# Official: notification L/PR/176/2024 (18.04.2024): Class 11 = Semesters I & II, Class 12 = III & IV;
+# Sem I/III are MCQ, Sem II/IV are short-answer + descriptive; theory 40 marks per semester for project-based
+# subjects (Theory 80 + Project 20) and 35 for practical-based ones (Theory 70 + Practical 30); Sem II/IV 2 hours.
+# Sem I/III duration 1 h 30 min per the official Semester III routine for HS 2027 (L/PR/242/2026).
+# NOT official (no Council source found): which subject is practical- vs project-based (third-party guides) and
+# the question mix inside Sem II/IV (WRITTEN_SEMESTER_PLAN below). Check both against the Council's model papers.
+
+SEMESTERS_FOR_CLASS = {11: (1, 2), 12: (3, 4)}
+MCQ_SEMESTERS = {1, 3}
+PRACTICAL_SUBJECTS = {"physics", "chemistry", "biology", "geography", "computer_science"}
+SEMESTER_ORDINALS = {
+    "bn": {1: "প্রথম", 2: "দ্বিতীয়", 3: "তৃতীয়", 4: "চতুর্থ"},
+    "en": {1: "First", 2: "Second", 3: "Third", 4: "Fourth"},
+}
+
+# Sem II/IV sections by theory marks: (marks per question, questions, how many get an "or_question").
+WRITTEN_SEMESTER_PLAN: dict[int, list[tuple[int, int, int]]] = {
+    40: [(2, 8, 0), (3, 3, 0), (5, 3, 2)],   # 16 + 9 + 15
+    35: [(2, 7, 0), (3, 2, 0), (5, 3, 2)],   # 14 + 6 + 15
+}
+
+
+def semester_theory_marks(subject: str) -> int:
+    return 35 if subject in PRACTICAL_SUBJECTS else 40
+
+
+def semester_minutes(semester: int) -> int:
+    return 90 if semester in MCQ_SEMESTERS else 120
+
+
+def semester_label(semester: int, language: str) -> str:
+    ordinal = SEMESTER_ORDINALS[language][semester]
+    return f"{ordinal} সেমিস্টার" if language == "bn" else f"{ordinal} Semester"
+
+
+def _written_rows(full_marks: int) -> list[tuple[int, int, int]]:
+    """Fallback Sem II/IV mix for totals not in WRITTEN_SEMESTER_PLAN: ~40% 2-mark, the rest 5-mark (+3-mark)."""
+    short = max(1, round(full_marks * 0.4 / 2))
+    long, rem = divmod(full_marks - 2 * short, 5)
+    three = 0
+    if rem in (2, 4):
+        short += rem // 2
+    elif rem == 3:
+        three = 1
+    elif rem == 1 and long:          # 5 + 1 = 3 + 3
+        long, three = long - 1, 2
+    elif rem == 1:
+        short, three = short - 1, 1  # 2 + 1 = 3
+    rows = [(2, short, 0), (3, three, 0), (5, long, (long + 1) // 2)]
+    return [r for r in rows if r[1] > 0]
+
+
+def _semester_blueprint(semester: int, full_marks: int, language: str) -> list[SectionPlan]:
+    titles = SECTION_TITLES[language]
+    if semester in MCQ_SEMESTERS:
+        return [SectionPlan(titles[0], "multiple-choice questions (type mcq) for an OMR answer sheet", 1, full_marks)]
+    rows = WRITTEN_SEMESTER_PLAN.get(full_marks) or _written_rows(full_marks)
+    kinds = [
+        "short answer questions (type short), answered in two or three sentences",
+        "descriptive questions (type long) needing a short explanation, derivation or worked example",
+        "long descriptive / analytical / numerical questions (type long)",
+    ]
+    return [
+        SectionPlan(titles[i], kinds[min(i, 2)], marks, count, or_questions=ors)
+        for i, (marks, count, ors) in enumerate(rows)
+    ]
+
+
+def blueprint(class_level: int, full_marks: int, language: str, semester: int | None = None) -> list[SectionPlan]:
     """Exact section plan whose marks always add up to full_marks (WB style, approximate).
 
     Weaker models can't reliably make marks add up from percentages, so we do the arithmetic here.
     TODO: tune proportions against official WBBSE / WBCHSE sample papers.
     """
+    if semester is not None:
+        plan = _semester_blueprint(semester, full_marks, language)
+        assert sum(s.total for s in plan) == full_marks, (semester, full_marks)
+        return plan
     titles = SECTION_TITLES[language]
     short_marks = 2 if class_level <= 10 else 3
     long_marks = 3 if class_level <= 6 else 4 if class_level <= 8 else 5 if class_level >= 11 else 4
@@ -140,10 +220,10 @@ def blueprint(class_level: int, full_marks: int, language: str) -> list[SectionP
     return plan
 
 
-def pattern_guidance(class_level: int, full_marks: int, language: str) -> str:
+def pattern_guidance(class_level: int, full_marks: int, language: str, semester: int | None = None) -> str:
     """The blueprint as prompt text. Counts are exact so the marks add up."""
     lines = [f"Follow this exact blueprint. Counted marks must total {full_marks}."]
-    for i, s in enumerate(blueprint(class_level, full_marks, language), start=1):
+    for i, s in enumerate(blueprint(class_level, full_marks, language, semester), start=1):
         line = f'- Section {i} "{s.title}": {s.kind}, {s.marks_each} mark(s) each.'
         if s.extra:
             line += (f' Write {s.count + s.extra} questions and set "attempt": {s.count}'

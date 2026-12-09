@@ -234,6 +234,9 @@ polling (`status: pending|done|failed`) in a later phase.
   with signed cookies and per-teacher job ownership; generation as background jobs with polling (no proxy timeouts,
   survives page reloads); per-paper cost estimate; fonts shipped in `fonts/` (Noto Sans Bengali + Noto Sans, OFL);
   Dockerfile (typst 0.15.1). The Docker image has not been built yet (no Docker on the dev machine).
+- **WBCHSE semesters** (Classes 11-12): semester choice in the form; Sem I/III all-MCQ (35/40 marks, 1 h 30 min),
+  Sem II/IV written (35/40 marks, 2 h). Tested live with Class 12 Physics Semester III (35 MCQs, answers checked).
+  Open: subject categories and the Sem II/IV question mix are estimates; check against Council model papers.
 - **Sarvam dropped** (Dec 2026): `sarvam-105b` with JSON-schema output never reasoned (`reasoning_tokens=0`),
   missed mark totals, once ran out of tokens, and once returned "..." placeholders for every question.
   Content checks (no placeholders, distinct MCQ options, MCQ answer among options) were added as a result.

@@ -13,6 +13,7 @@ const BOARD_NAMES = {
 const CLASS_NAMES = {
   5: "পঞ্চম", 6: "ষষ্ঠ", 7: "সপ্তম", 8: "অষ্টম", 9: "নবম", 10: "দশম", 11: "একাদশ", 12: "দ্বাদশ",
 };
+const SEMESTER_NAMES = { 1: "প্রথম", 2: "দ্বিতীয়", 3: "তৃতীয়", 4: "চতুর্থ" };
 const MARKS = [20, 25, 40, 50, 70, 90, 100];
 const DURATIONS = [30, 45, 60, 90, 120, 150, 180, 195];
 
@@ -78,6 +79,64 @@ function renderSubjects(keepSelection) {
   box.replaceChildren(...entry.subjects.map((s) => chip("subject", s.key, s.bn)));
   if (previous) check("subject", previous);
   $("board-name").textContent = `${CLASS_NAMES[cls]} শ্রেণি, ${BOARD_NAMES[entry.board]}`;
+  renderSemesters(entry);
+}
+
+// ---------- WBCHSE semesters (Classes 11-12) ----------
+
+function classEntry() {
+  const cls = Number(checked("class"));
+  return meta?.classes.find((c) => c.class_level === cls);
+}
+
+function renderSemesters(entry) {
+  const sems = entry?.semesters || [];
+  $("semester-box").hidden = sems.length === 0;
+  if (!sems.length) { $("semesters").replaceChildren(); return applySemester(); }
+  const previous = checked("semester") || saved.semester;
+  $("semesters").replaceChildren(
+    ...sems.map((s) => chip("semester", s.semester, s.label_bn)),
+    chip("semester", "none", "অন্য পরীক্ষা"),
+  );
+  if (!(previous && check("semester", previous))) check("semester", sems[0].semester);
+  applySemester();
+}
+
+function currentSemester() {
+  const entry = classEntry();
+  const value = checked("semester");
+  if (!entry?.semesters?.length || !value || value === "none") return null;
+  return entry.semesters.find((s) => String(s.semester) === value) || null;
+}
+
+function applySemester() {
+  const sem = currentSemester();
+  const entry = classEntry();
+  const hint = $("semester-hint");
+  if (entry?.semesters?.length) {
+    hint.textContent = !sem
+      ? "বিদ্যালয়ের নিজের পরীক্ষা: পূর্ণমান ও সময় নিজে ঠিক করুন।"
+      : sem.kind === "mcq"
+        ? "শুধু MCQ প্রশ্ন, OMR শিটে উত্তর। সংসদের নিয়ম অনুযায়ী।"
+        : "সংক্ষিপ্ত ও রচনাধর্মী প্রশ্ন, MCQ নেই। সংসদের নিয়ম অনুযায়ী।";
+  }
+  $("custom-marks").hidden = !!sem;
+  $("semester-marks").hidden = !sem;
+  if (sem) {
+    const marks = subjectInfo()?.semester_marks;
+    const time = durationLabel(sem.minutes);
+    $("semester-marks").replaceChildren();
+    if (marks) {
+      const strong = document.createElement("strong");
+      strong.textContent = `পূর্ণমান ${bn(marks)}, সময় ${time}`;
+      $("semester-marks").append(strong, document.createTextNode(" (সংসদের নিয়ম অনুযায়ী)।"));
+    } else {
+      $("semester-marks").textContent = `সময় ${time}। বিষয় বেছে নিলে পূর্ণমান দেখা যাবে।`;
+    }
+  }
+  $("syllabus-hint").textContent = sem
+    ? `${sem.label_bn}ের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে।`
+    : "পুরো বছরের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে, বার্ষিক বা টেস্ট পরীক্ষার মতো।";
 }
 
 function subjectInfo() {
@@ -102,6 +161,7 @@ function restore() {
   if (s) check("language", s.default_language);
   check("scope", saved.scope || "topic");
   applyScope();
+  applySemester();
 }
 
 function applyScope() {
@@ -117,7 +177,9 @@ document.addEventListener("change", (e) => {
     const s = subjectInfo();
     if (s) check("language", s.default_language);
     remember({ subject: t.value });
+    applySemester();
   }
+  if (t.name === "semester") { applySemester(); remember({ semester: t.value }); }
   if (t.name === "marks") {
     $("duration").value = defaultDuration(Number(t.value));
     remember({ marks: t.value, duration: $("duration").value });
@@ -167,7 +229,8 @@ function buildRequest() {
     subject: checked("subject"),
     scope,
     topic: scope === "topic" ? topic : null,
-    full_marks: Number(checked("marks")),
+    semester: currentSemester()?.semester ?? null,
+    full_marks: Number(checked("marks")),       // ignored by the server for semester papers
     duration_minutes: Number($("duration").value),
     language: checked("language"),
     school_name: $("school").value.trim() || null,
@@ -326,7 +389,8 @@ function showResult(data) {
   const subj = subjectInfo();
   const questions = p.sections.reduce((n, s) => n + s.questions.length, 0);
   $("result-meta").textContent =
-    `${CLASS_NAMES[p.class_level]} শ্রেণি, ${subj ? subj.bn : p.subject} (${p.topic})। ` +
+    `${CLASS_NAMES[p.class_level]} শ্রেণি${p.semester ? `, ${SEMESTER_NAMES[p.semester]} সেমিস্টার` : ""}, ` +
+    `${subj ? subj.bn : p.subject} (${p.topic})। ` +
     `পূর্ণমান ${bn(p.full_marks)}, সময় ${durationLabel(p.duration_minutes)}, ${bn(questions)}টি প্রশ্ন।`;
 
   const cost = data.cost;

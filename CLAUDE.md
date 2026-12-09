@@ -20,6 +20,7 @@ pytest
 python scripts/render_fixture.py   # renders both fixtures to output/preview/<name>/{paper,key}.pdf
 python scripts/generate.py 10 physical_science "গ্যাসের আচরণ" --marks 40   # real Claude call (costs money)
 python scripts/generate.py 10 physical_science --syllabus --marks 90 --minutes 195   # full-syllabus paper
+python scripts/generate.py 12 physics --syllabus --semester 3   # WBCHSE Semester III (35 MCQs)
 docker build -t question-paper .   # then: docker run -p 8000:8000 --env-file .env -v qp-output:/app/output question-paper
 sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, configure, HTTPS, (re)deploy
 ```
@@ -55,6 +56,12 @@ sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, config
    this process, its state in `output/<job>/status.json` (pending → done | failed, plus `owner`). Clients poll
    `GET /api/papers/{job_id}`. A job "pending" on disk but not in `main.RUNNING` was cut off by a restart and is
    reported as failed. Teachers only see their own jobs (404 otherwise, never 403). Never serve `status.json`.
+13. **WBCHSE semesters** (`boards.py`, "WBCHSE semester system"). Class 11 = Sem 1-2, Class 12 = Sem 3-4.
+   `GenerateRequest.semester` makes the server set theory marks (35 practical-based / 40 project-based subjects)
+   and time (Sem 1/3 MCQ: 90 min; Sem 2/4 written: 120 min), ignoring the form's values. Sem 1/3 blueprint is
+   all 1-mark MCQs; Sem 2/4 uses `WRITTEN_SEMESTER_PLAN` (2/3/5-mark, an estimate). `semester=None` = a school's
+   own test. Official basis: notification L/PR/176/2024 and the Sem III HS 2027 routine L/PR/242/2026; the
+   subject categories and the Sem 2/4 question mix are NOT official — keep them as data and say so.
 
 ## Claude specifics
 - Model from `CLAUDE_MODEL` (default `claude-sonnet-5-5`), effort from `CLAUDE_EFFORT` (default `medium`).
@@ -78,7 +85,9 @@ sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, config
   circled in ballpoint blue (`--ink`). The circle is the one bold element; keep everything else quiet.
 - Fonts from Google Fonts: Tiro Bangla (headings), Anek Bangla (UI). Keep touch targets ≥ 44px, visible
   focus, `prefers-reduced-motion` respected. Only motion: the ink line while a paper is being written.
-- Class, subject, scope, marks, time, school and exam names are remembered in `localStorage`; so is a running
+- For Classes 11-12 the form offers the two semesters of that class or "অন্য পরীক্ষা"; with a semester, step ৪
+  shows the Council's fixed marks and time instead of the marks/time choices.
+- Class, subject, semester, scope, marks, time, school and exam names are remembered in `localStorage`; so is a running
   job (`qp-job-v1`), so a reload resumes polling.
 - Shows a sign-in screen when `/api/session` says so, or on any 401. The result shows the approximate API cost.
 

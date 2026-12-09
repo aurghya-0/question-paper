@@ -36,6 +36,11 @@
         <legend><span class="num" aria-hidden="true">১</span>শ্রেণি</legend>
         <div class="choices choices-class" id="classes"></div>
         <p class="hint" id="board-name">পর্ষদ শ্রেণি অনুযায়ী ঠিক হবে।</p>
+        <fieldset class="semester-box" id="semester-box" hidden>
+          <legend class="sub-label">কোন পরীক্ষার জন্য</legend>
+          <div class="choices" id="semesters"></div>
+          <p class="hint" id="semester-hint"></p>
+        </fieldset>
       </fieldset>
 
       <fieldset class="step">
@@ -59,11 +64,14 @@
 
       <fieldset class="step">
         <legend><span class="num" aria-hidden="true">৪</span>পূর্ণমান ও সময়</legend>
-        <div class="choices" id="marks"></div>
-        <label class="inline-field">
-          <span>সময়</span>
-          <select id="duration" name="duration"></select>
-        </label>
+        <div id="custom-marks">
+          <div class="choices" id="marks"></div>
+          <label class="inline-field">
+            <span>সময়</span>
+            <select id="duration" name="duration"></select>
+          </label>
+        </div>
+        <p class="fixed-marks" id="semester-marks" hidden></p>
       </fieldset>
 
       <details class="more">

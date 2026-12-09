@@ -161,6 +161,18 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   color: var(--pencil);
 }
 
+.semester-box { margin-top: 1.25rem; }
+
+.sub-label {
+  padding: 0;
+  margin-bottom: .5rem;
+  font-weight: 500;
+  color: var(--graphite);
+}
+
+.fixed-marks { margin: 0; font-size: 1.0625rem; }
+.fixed-marks strong { color: var(--ink); font-weight: 600; }
+
 /* ---------- chips: chosen options get circled in ink ---------- */
 
 .choices {

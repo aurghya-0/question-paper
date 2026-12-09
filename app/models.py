@@ -9,7 +9,13 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from app.boards import BOARD_CLASSES, subjects_for_class
+from app.boards import (
+    BOARD_CLASSES,
+    SEMESTERS_FOR_CLASS,
+    semester_minutes,
+    semester_theory_marks,
+    subjects_for_class,
+)
 
 _FILLER = re.compile(r"[\s.…_\-–—?!,;:'\"()\[\]/]+")
 
@@ -100,6 +106,7 @@ class Paper(BaseModel):
     duration_minutes: int = Field(ge=15, le=240)
     exam_name: str | None = Field(default=None, description='e.g. "প্রথম পর্যায়ক্রমিক মূল্যায়ন"')
     school_name: str | None = None
+    semester: int | None = Field(default=None, description="WBCHSE semester 1-4 (Classes 11-12 only), else null")
     general_instructions: list[str] = Field(default_factory=list)
     sections: list[Section] = Field(min_length=1)
 
@@ -107,6 +114,8 @@ class Paper(BaseModel):
     def _check_paper(self) -> "Paper":
         if self.class_level not in BOARD_CLASSES[self.board]:
             raise ValueError(f"Class {self.class_level} does not belong to {self.board}")
+        if self.semester is not None and self.semester not in SEMESTERS_FOR_CLASS.get(self.class_level, ()):
+            raise ValueError(f"Semester {self.semester} does not belong to class {self.class_level}")
         total = sum(s.counted_marks for s in self.sections)
         if total != self.full_marks:
             raise ValueError(f"Section marks add up to {total}, but full_marks is {self.full_marks}")
@@ -125,6 +134,11 @@ class GenerateRequest(BaseModel):
     language: Literal["bn", "en"] | None = Field(
         default=None, description="Defaults to Bengali, or English for English-language subjects"
     )
+    semester: int | None = Field(
+        default=None,
+        description="WBCHSE semester: 1 or 2 for Class 11, 3 or 4 for Class 12. Sets full marks and time by the "
+        "Council's rules. Null = a school's own test with the marks and time given here.",
+    )
     full_marks: int = Field(default=40, ge=10, le=100)
     duration_minutes: int = Field(default=90, ge=15, le=240)
     exam_name: str | None = Field(default=None, max_length=120)
@@ -136,6 +150,16 @@ class GenerateRequest(BaseModel):
     def _check_subject(self) -> "GenerateRequest":
         if self.subject not in subjects_for_class(self.class_level):
             raise ValueError(f"Subject '{self.subject}' is not offered for class {self.class_level}")
+        if self.semester is not None:
+            allowed = SEMESTERS_FOR_CLASS.get(self.class_level, ())
+            if self.semester not in allowed:
+                raise ValueError(
+                    f"Semester {self.semester} is not valid for class {self.class_level}"
+                    + (f" (use {allowed[0]} or {allowed[1]})" if allowed else " (semesters are for Classes 11-12)")
+                )
+            # The Council fixes theory marks and time for semester papers; the form's values are ignored.
+            self.full_marks = semester_theory_marks(self.subject)
+            self.duration_minutes = semester_minutes(self.semester)
         self.topic = (self.topic or "").strip() or None
         if self.scope == "topic" and (self.topic is None or len(self.topic) < 2):
             raise ValueError("A topic is required unless the paper covers the full syllabus")

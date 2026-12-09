@@ -18,6 +18,8 @@ Claude for the questions, checks them, and returns a print-ready **question pape
 - **WB board layout.** Groups ক–ঘ: MCQs, very short answers ("answer any N"), short answers and long
   answers or numericals. Marks always add up exactly.
 - **Chapter-wise or full-syllabus papers**, from 10 to 100 marks, with an answer key.
+- **WBCHSE semester papers** for Classes 11–12: Semesters I and III as all-MCQ (OMR) papers, Semesters II and IV
+  as short-answer and descriptive papers, with the Council's marks (35 or 40) and time (1 h 30 min or 2 h).
 - **Checked before printing.** The server rejects papers whose marks don't add up, MCQs without four distinct
   options, answers that aren't among the options, and placeholder text. It fixes simple mark arithmetic itself
   and gives the model one chance to repair anything else.
@@ -152,7 +154,8 @@ The exact figure for each paper is shown after it is generated and written to th
   papers and recently revised chapters.
 - No diagrams or images in questions yet: text and math only.
 - The section layout in `app/boards.py` approximates WB board patterns and should be checked against
-  official sample papers.
+  official sample papers. For WBCHSE semesters, the marks and times follow the Council's notifications, but which
+  subjects count as practical-based (35 marks) and the Semester II/IV question mix are estimates.
 
 ## Project layout
 

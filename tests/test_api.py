@@ -126,3 +126,13 @@ def test_home_page_and_assets_are_served(client):
 
 def test_session_when_sign_in_is_off(client):
     assert client.get("/api/session").json() == {"auth_required": False, "signed_in": True, "name": None}
+
+
+def test_meta_lists_semesters_for_classes_11_and_12(client):
+    classes = {c["class_level"]: c for c in client.get("/api/meta").json()["classes"]}
+    assert [s["semester"] for s in classes[11]["semesters"]] == [1, 2]
+    assert [(s["semester"], s["kind"], s["minutes"]) for s in classes[12]["semesters"]] == [
+        (3, "mcq", 90), (4, "written", 120)]
+    assert classes[10]["semesters"] == []
+    marks = {s["key"]: s["semester_marks"] for s in classes[12]["subjects"]}
+    assert marks["physics"] == 35 and marks["history"] == 40
