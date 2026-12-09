@@ -21,6 +21,7 @@ python scripts/render_fixture.py   # renders both fixtures to output/preview/<na
 python scripts/generate.py 10 physical_science "গ্যাসের আচরণ" --marks 40   # real Claude call (costs money)
 python scripts/generate.py 10 physical_science --syllabus --marks 90 --minutes 195   # full-syllabus paper
 docker build -t question-paper .   # then: docker run -p 8000:8000 --env-file .env -v qp-output:/app/output question-paper
+sudo ./deploy.sh                    # on a Debian/Ubuntu server: install, configure, HTTPS, (re)deploy
 ```
 `requirements.txt` is runtime only (used by the Dockerfile); tests need `requirements-dev.txt`.
 

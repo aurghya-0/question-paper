@@ -86,6 +86,34 @@ Set any limit to `0` to turn it off.
 
 ## Deploy
 
+### One command on a Linux server
+
+On a fresh **Debian 12+ or Ubuntu 22.04+** server (a small VPS is enough):
+
+```bash
+git clone https://github.com/aurghya-0/question-paper.git
+cd question-paper
+sudo ./deploy.sh
+```
+
+[deploy.sh](deploy.sh) does the rest:
+
+1. Installs Docker (and git and curl) if they're missing.
+2. Asks for your Anthropic API key, a domain name, and teachers' access codes. It writes `.env` (readable only by
+   root) and generates `SECRET_KEY` for you.
+3. Builds the image and starts the app. The app restarts automatically after crashes and reboots.
+4. If you gave a domain, installs **Caddy** and sets up **HTTPS** automatically. Point the domain's A record at
+   the server first.
+5. Opens the firewall if `ufw` is active, then checks that the app answers.
+
+Run `sudo ./deploy.sh` again at any time to update: it pulls the latest code, rebuilds and restarts, keeping
+your settings and generated papers. To add or remove teachers, edit `ACCESS_CODES` in `.env` and run it again.
+
+It also works without prompts:
+`sudo DOMAIN=paper.example.com ANTHROPIC_API_KEY=sk-ant-... ACCESS_CODES='Rina=k7p2x9q4' ./deploy.sh`
+
+### Manually with Docker
+
 The included [Dockerfile](Dockerfile) bundles Typst and the fonts:
 
 ```bash
