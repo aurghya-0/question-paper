@@ -245,8 +245,9 @@ polling (`status: pending|done|failed`) in a later phase.
   per-teacher paper count and cost, `python -m app.manage` for the first admin, SQLite in `data/` (Docker volume
   `qp-data`). Tested end to end in the browser.
 - **Papers kept in Cloudflare R2** + teacher history page (open / PDF / delete). Local flow tested in the browser;
-  R2 path tested with a fake store and the real boto3 client offline (presigned URL, upload parameters). Not yet
-  run against a real bucket.
+  R2 path tested with a fake store, the boto3 client offline, and (Dec 2026) end to end against a real bucket:
+  upload with metadata, history, reopen after the local copy is gone, presigned PDF link, owner check, delete.
+  Note: the R2 token must be "Object Read & Write" (a read-only token gives AccessDenied on upload).
 - **Sarvam dropped** (Dec 2026): `sarvam-105b` with JSON-schema output never reasoned (`reasoning_tokens=0`),
   missed mark totals, once ran out of tokens, and once returned "..." placeholders for every question.
   Content checks (no placeholders, distinct MCQ options, MCQ answer among options) were added as a result.
