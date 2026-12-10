@@ -18,8 +18,9 @@ Claude for the questions, checks them, and returns a print-ready **question pape
 - **WB board layout.** Groups ক–ঘ: MCQs, very short answers ("answer any N"), short answers and long
   answers or numericals. Marks always add up exactly.
 - **Chapter-wise or full-syllabus papers**, from 10 to 100 marks, with an answer key.
-- **Physics figures drawn exactly:** ray diagrams (lenses, mirrors), refraction through a slab or prism, circuits
-  and graphs. Claude only names the figure and its values; the server computes the geometry, so rays meet where the
+- **Figures drawn exactly:** for Physics, ray diagrams (lenses, mirrors), refraction through a slab or prism,
+  circuits, graphs, inclined planes, pulleys, force diagrams, springs and projectiles; for Mathematics, triangles,
+  circle theorems, solids and points on the coordinate plane. Claude only names the figure and its values; the server computes the geometry, so rays meet where the
   formulas say. "Draw the ray diagram" questions show the set-up, and the answer key shows the full diagram.
 - **Three paper sizes:** A4, or B5 and A5 with smaller text and margins to save paper.
 - **Two paper fonts:** Noto Sans Bengali (clean) or Noto Serif Bengali (textbook look), both shipped with the app.

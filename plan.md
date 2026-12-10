@@ -250,8 +250,11 @@ polling (`status: pending|done|failed`) in a later phase.
   Note: the R2 token must be "Object Read & Write" (a read-only token gives AccessDenied on upload).
 - **Diagrams phase 1** (Dec 2026): lens, mirror, slab, prism, circuit, graph for Physics / Physical Science
   (`app/diagrams.py`). Adding the `diagram` field tipped the schema over the API's complexity limit again; fixed by
-  making every schema field required. Next: phase 2 (mechanics: inclined plane, pulley, forces; maths geometry),
-  phase 3 (edit or upload a figure in the bank).
+  making every schema field required.
+- **Diagrams phase 2** (Dec 2026): mechanics (incline, pulley, forces, spring, projectile) and maths geometry
+  (triangle, circle theorems, solids, coordinate plane); prompt syntax per subject. First real papers had no figures
+  until the prompt said where WB papers print them; then a Class 10 circles/cylinder paper got 8 fitting figures.
+  Next: phase 3 (edit or upload a figure in the bank); split questions (§12a).
 - **Chapter lists** (Dec 2026): `app/syllabus/wbchse.json` from the 13 Council subject PDFs (2026/07 uploads; five were
   scans, read page by page); `wbbse.json` written from the textbooks (WBBSE publishes no syllabus PDF). Used by the
   form's chapter picker and the prompt. Open: a teacher should check the Class 5–8 lists and the Bengali unit names.
@@ -265,6 +268,37 @@ polling (`status: pending|done|failed`) in a later phase.
   (Class 10 ভৌতবিজ্ঞান) and `sample_paper_en.json` (Class 11 English). Preview with `python scripts/render_fixture.py`.
 - Fonts: template prefers **Noto Serif Bengali**, falls back to Windows' **Nirmala UI**. Noto must be added to
   `fonts/` before deploying to Linux (no Bengali system font there).
+
+## 12a. Planned: split questions (not built yet)
+
+A long or short question made of marked parts, as in WB papers: a 5-mark question as 2+3 or 1+2+2, printed
+
+    ৪.  (ক) ...                                        ২
+        (খ) ...                                        ৩
+
+**Data.** `QuestionBody.parts: list[{text, marks, answer}]`, empty when the question is whole. Every field required
+and nothing nullable inside a part, because the Claude schema is close to the API's complexity limit (see Claude
+specifics in CLAUDE.md): **first step is to prototype the field and check the schema against the live API.** The
+parent keeps `text` (an optional stem, e.g. "চিত্রটি দেখে উত্তর দাও:"), `diagram` (one figure shared by the parts) and
+`marks` (= the sum of the parts, validated). Parts are labelled (ক)/(খ)/(গ) or (a)/(b)/(c) by the template, 2-4 parts,
+each part ≥ 1 mark; no parts on mcq / very_short. An অথবা alternative carries the same total marks, split or not.
+
+**Teacher control.** `SectionSpec.splits: [{marks: [1, 2, 2], count: 2}, ...]` on short/long sections: how many of
+the section's questions are split, and how. The editor offers the patterns for the section's marks (5 → 2+3, 1+2+2,
+1+1+3, 1+4; plus "যে-কোনো ভাগ" to let the model choose) with a count stepper; the split counts can't exceed the
+section's questions. Defaults stay unsplit (opt-in), so existing papers don't change.
+
+**Generation.** The section line in the prompt says "K of these questions are split into parts with marks 1+2+2
+('parts', in this order); the others have parts = []". `_fit_to_blueprint` can't invent parts, so a wrong split
+count or a parts sum that differs from the question's marks gets the one repair turn, and the last try is kept with
+a warning (same rule as mixed sections).
+
+**Everywhere else.** Template: parts as indented rows with their own marks; answer key per part. Bank: a `parts` JSON
+column (in-place migration), shown in the table and kept when building a paper from the bank; possibly a "ভাগ করা
+প্রশ্ন" filter. Web preview and the desktop ghost outline draw the parts. Fixtures get one split question.
+
+**Later.** WBCHSE Semester II/IV written papers often use split questions; `WRITTEN_SEMESTER_PLAN` could adopt
+them once the Council's model papers are checked.
 
 ## 13. Open questions for you
 

@@ -100,12 +100,15 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
    (no chapter/difficulty tags for those).
 18. **Figures (`app/diagrams.py`): the model names a figure, the server draws it.** A question's `diagram` is one line,
    e.g. `lens type=convex f=10 u=30 h=2 show=setup`; kinds: lens, mirror (ray diagrams from the lens/mirror formulas),
-   slab, prism (Snell's law in vector form), circuit (series parts with parallel groups), graph (points or y = k/x).
+   slab, prism (Snell's law in vector form), circuit (series parts with parallel groups), graph (points or y = k/x);
+   mechanics: incline, pulley, forces, spring, projectile; geometry: triangle (altitude/median/bisector), circle
+   (chord, angles, cyclic, tangent(s), diameter), solid, coord. Every figure prints at most `MAX_HEIGHT_CM` tall.
    `figure(spec)` validates it (a bad spec fails `QuestionBody` and gets the repair turn) and returns plain shapes
    (lines, polygons, circles, text) in a y-down frame; `attach_figures` adds `figure`/`figure_key` to paper.json
    (render) and to result payloads; the template's `draw-figure` and app.js's `figureSvg` draw the same shapes.
-   `show=setup` questions get the full ray diagram in the answer key. The syntax is in the user prompt only for
-   `prompts.DIAGRAM_SUBJECTS` (physics, physical_science). Never let the model write Typst/SVG for figures.
+   `show=setup` questions get the full ray diagram in the answer key. `diagrams.prompt_help(subject)` puts the syntax
+   for that subject's kinds (`SUBJECT_KINDS`: physics, physical_science, mathematics) in the user prompt, with
+   guidance on where WB papers print figures (without it Claude added none). Never let the model write Typst/SVG.
 14. **Teachers can override the breakdown.** `GenerateRequest.blueprint` = list of `SectionSpec` (kind
    mcq|very_short|short|long|mixed, marks_each, count, extra = "answer any count", or_questions). A "mixed" section
    combines 2-4 question types of the same marks in order (`parts`: kind + count, summing to count; no extras or

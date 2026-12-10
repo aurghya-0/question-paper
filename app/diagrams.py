@@ -18,7 +18,10 @@ follow the thin lens / mirror formulas; refraction uses Snell's law; nothing is 
 import math
 import re
 
-KINDS = ("lens", "mirror", "slab", "prism", "circuit", "graph")
+MAX_HEIGHT_CM = 7.0   # no figure prints taller than this on A4 (smaller pages scale it down further)
+KINDS = ("lens", "mirror", "slab", "prism", "circuit", "graph",                # optics, electricity, graphs
+         "incline", "pulley", "forces", "spring", "projectile",              # mechanics
+         "triangle", "circle", "solid", "coord")                             # geometry (mathematics)
 MAX_SPEC = 200
 
 
@@ -138,7 +141,9 @@ class Canvas:
             else:
                 it["p"] = [flip(p) for p in it["p"]]
             out.append(it)
-        return {"w": round(x1 - x0, 3), "h": round(y1 - y0, 3), "cm": cm, "items": out}
+        w, h = x1 - x0, y1 - y0
+        cm = min(cm, MAX_HEIGHT_CM * w / h)   # tall figures (pulleys, vertical springs) get narrower, not taller
+        return {"w": round(w, 3), "h": round(h, 3), "cm": round(cm, 2), "items": out}
 
 
 def _tick(c: Canvas, x: float, label: str, below: bool = True):
@@ -608,6 +613,543 @@ def _graph(params: dict) -> dict:
     return c.finish(cm=7.5, pad=0.9)
 
 
+# ---------- shared helpers for phase 2 ----------
+
+def _unit_vec(a):
+    return (math.cos(a), math.sin(a))
+
+
+def _anchor_away(dx: float, dy: float) -> str:
+    """Text anchor that puts a label on the side of a point facing direction (dx, dy)."""
+    ang = math.degrees(math.atan2(dy, dx)) % 360
+    return ["e", "ne", "n", "nw", "w", "sw", "s", "se"][int(((ang + 22.5) % 360) // 45)]
+
+
+def _right_mark(c: Canvas, at, d1, d2, size=0.32):
+    """The small square that marks a right angle at `at` between unit directions d1 and d2."""
+    p1 = (at[0] + d1[0] * size, at[1] + d1[1] * size)
+    p2 = (p1[0] + d2[0] * size, p1[1] + d2[1] * size)
+    p3 = (at[0] + d2[0] * size, at[1] + d2[1] * size)
+    c.line(p1, p2, p3, stroke=0.6)
+
+
+def _hatch(c: Canvas, a, b, side=(0, 1), n=8, size=0.3):
+    """A surface (wall, ceiling, floor) from a to b with short hatch lines on `side`."""
+    c.line(a, b, stroke=1.2)
+    for k in range(n + 1):
+        t = k / n
+        x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+        c.line((x, y), (x + side[0] * size + size * 0.6, y + side[1] * size), stroke=0.5)
+
+
+def _coil(c: Canvas, a, b, turns=8, width=0.28):
+    """A spring (zigzag) from a to b."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy) or 1
+    ux, uy = dx / length, dy / length
+    px, py = -uy, ux
+    lead = 0.25
+    pts = [a, (a[0] + ux * lead, a[1] + uy * lead)]
+    usable = length - 2 * lead
+    for k in range(1, 2 * turns):
+        s = lead + usable * k / (2 * turns)
+        w = width if k % 2 else -width
+        pts.append((a[0] + ux * s + px * w, a[1] + uy * s + py * w))
+    pts += [(b[0] - ux * lead, b[1] - uy * lead), b]
+    c.line(*pts, stroke=0.8)
+
+
+def _block(c: Canvas, centre, u, n, s, label=""):
+    """A square block of side s centred at `centre`, aligned with unit vectors u (along) and n (up)."""
+    h = s / 2
+    corners = [(centre[0] + sx * h * u[0] + sy * h * n[0], centre[1] + sx * h * u[1] + sy * h * n[1])
+               for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    c.poly(*corners, fill=False)
+    if label:
+        c.text(centre, label, "c")
+
+
+def _force(c: Canvas, start, direction, length, label):
+    ux, uy = direction
+    end = (start[0] + ux * length, start[1] + uy * length)
+    c.arrow(start, end)
+    c.text(end, label, _anchor_away(ux, uy))
+
+
+def _flag(params: dict, key: str) -> bool:
+    return params.get(key, "no").lower() in ("yes", "true", "1", "y")
+
+
+def _names(params: dict, default: str, count: int) -> list[str]:
+    raw = params.get("names", default)
+    names = raw.split(",") if "," in raw else list(raw)
+    if len(names) != count or any(not n for n in names):
+        raise DiagramError(f"names= needs {count} labels, e.g. names={default}")
+    return names
+
+
+def _with_unit(value: str, unit: str) -> str:
+    return f"{value} {unit}".strip() if value else ""
+
+
+# ---------- mechanics ----------
+
+def _incline(params: dict) -> dict:
+    theta = math.radians(_num(params, "angle", 30, lo=10, hi=70))
+    forces = [f.strip() for f in params.get("forces", "").split(",") if f.strip()]
+    allowed = {"W", "N", "f", "F", "components"}
+    if set(forces) - allowed:
+        raise DiagramError(f"forces= takes some of {', '.join(sorted(allowed))}")
+    motion = _choice(params, "motion", ("down", "up"))
+    L = 9.0
+    base, height = L * math.cos(theta), L * math.sin(theta)
+    c = Canvas()
+    c.poly((0, 0), (base, 0), (base, height), fill=False)
+    _hatch(c, (-0.6, 0), (base + 0.6, 0), side=(0, -1), n=12)
+    _angle_arc(c, (0, 0), 0, theta, r=1.4, label=_label(params.get("label", "θ")))
+    u, n = (math.cos(theta), math.sin(theta)), (-math.sin(theta), math.cos(theta))
+    s = 1.5
+    contact = (u[0] * L * 0.5, u[1] * L * 0.5)
+    centre = (contact[0] + n[0] * s / 2, contact[1] + n[1] * s / 2)
+    _block(c, centre, u, n, s, _label(params.get("m", "m")))
+    if "W" in forces:
+        _force(c, centre, (0, -1), 2.4, "mg" if params.get("W") is None else _label(params["W"]))
+    if "N" in forces:
+        _force(c, (centre[0] + n[0] * s / 2, centre[1] + n[1] * s / 2), n, 1.6, "N")
+    if "f" in forces:
+        d = u if motion == "down" else (-u[0], -u[1])      # friction opposes the motion
+        start = (contact[0] + d[0] * s / 2, contact[1] + d[1] * s / 2)
+        _force(c, start, d, 1.4, "f")
+    if "F" in forces:
+        d = u if motion == "up" else (-u[0], -u[1])
+        start = (centre[0] + d[0] * s / 2, centre[1] + d[1] * s / 2)
+        _force(c, start, d, 1.8, _label(params.get("F", "F")))
+    if "components" in forces:
+        down_slope = (-u[0], -u[1])
+        into = (-n[0], -n[1])
+        for d, length, lab in ((down_slope, 2.4 * math.sin(theta), "mg sinθ"),
+                               (into, 2.4 * math.cos(theta), "mg cosθ")):
+            end = (centre[0] + d[0] * length, centre[1] + d[1] * length)
+            c.line(centre, end, dashed=True, stroke=0.7)
+            c.arrowhead(end, d, size=0.22)
+            c.text(end, lab, _anchor_away(*d))
+    return c.finish(cm=8.5)
+
+
+def _pulley(params: dict) -> dict:
+    kind = _choice(params, "type", ("atwood", "table"))
+    m1, m2 = _label(params.get("m1", "m₁")), _label(params.get("m2", "m₂"))
+    forces = _flag(params, "forces")
+    c = Canvas()
+    if kind == "atwood":
+        r = 0.8
+        centre = (0.0, 6.0)
+        _hatch(c, (-1.8, 7.6), (1.8, 7.6), side=(0, 1), n=8)
+        c.line((0, 7.6), centre)
+        steps = 24
+        c.line(*[(centre[0] + r * math.cos(2 * math.pi * k / steps), centre[1] + r * math.sin(2 * math.pi * k / steps))
+                 for k in range(steps + 1)])
+        c.circle(centre, 0.08, fill=True)
+        s = 1.4
+        for x, y, label, weight in ((-r, 2.4, m1, "m₁g"), (r, 3.4, m2, "m₂g")):
+            c.line((x, centre[1]), (x, y + s / 2))
+            _block(c, (x, y), (1, 0), (0, 1), s, label)
+            if forces:   # the weight is always written m₁g / m₂g; the block shows the mass (e.g. 2kg)
+                _force(c, (x, y + s / 2), (0, 1), 1.2, "T")
+                _force(c, (x, y - s / 2), (0, -1), 1.4, weight)
+    else:
+        top = 3.0
+        c.poly((-7, top), (0, top), (0, top - 0.35), (-7, top - 0.35), fill=False)   # table top
+        c.line((-6.6, top - 0.35), (-6.6, 0))
+        c.line((-0.4, top - 0.35), (-0.4, 0))
+        r = 0.45
+        centre = (0.45, top + 0.45)
+        steps = 20
+        c.line(*[(centre[0] + r * math.cos(2 * math.pi * k / steps), centre[1] + r * math.sin(2 * math.pi * k / steps))
+                 for k in range(steps + 1)])
+        c.line((0, top), (centre[0], centre[1]), stroke=0.6)
+        s = 1.3
+        b1 = (-3.6, top + s / 2)
+        _block(c, b1, (1, 0), (0, 1), s, m1)
+        c.line((b1[0] + s / 2, centre[1] + r), (centre[0], centre[1] + r))
+        hang_x = centre[0] + r
+        b2 = (hang_x, 0.6)
+        c.line((hang_x, centre[1]), (hang_x, b2[1] + s / 2))
+        _block(c, b2, (1, 0), (0, 1), s, m2)
+        if forces:
+            _force(c, (b1[0] + s / 2, b1[1]), (1, 0), 1.0, "T")
+            _force(c, (hang_x, b2[1] + s / 2), (0, 1), 1.0, "T")
+            _force(c, (hang_x, b2[1] - s / 2), (0, -1), 1.3, "m₂g")
+            if _flag(params, "friction"):
+                _force(c, (b1[0] - s / 2, top + 0.1), (-1, 0), 1.0, "f")
+    return c.finish(cm=7.5)
+
+
+def _forces(params: dict) -> dict:
+    items = []
+    for tok in params.get("list", "").split(","):
+        if not tok.strip():
+            continue
+        try:
+            label, angle = tok.rsplit(":", 1)
+            items.append((_label(label), float(angle)))
+        except ValueError:
+            raise DiagramError(f"list= takes label:angle pairs (angle in degrees from the right), got {tok!r}") from None
+    if not 1 <= len(items) <= 6:
+        raise DiagramError("list= needs 1-6 forces, e.g. list=10N:0,20N:90")
+    mags = []
+    for label, _ in items:
+        m = re.match(r"^\s*([0-9]+(?:\.[0-9]+)?)", label)
+        mags.append(float(m.group(1)) if m else None)
+    scale = max((m for m in mags if m), default=None)
+    c = Canvas()
+    shape = _choice(params, "body", ("box", "dot"))
+    if shape == "box":
+        _block(c, (0, 0), (1, 0), (0, 1), 1.2)
+    else:
+        c.circle((0, 0), 0.12, fill=True)
+    edge = 0.6 if shape == "box" else 0.12
+    for (label, ang), m in zip(items, mags):
+        d = _unit_vec(math.radians(ang))
+        length = 3.2 * (m / scale) if (m and scale and all(mags)) else 2.6
+        length = max(length, 1.2)
+        # start at the edge of the box along the force direction
+        k = edge / max(abs(d[0]), abs(d[1])) if shape == "box" else edge
+        _force(c, (d[0] * k, d[1] * k), d, length, label)
+    if _flag(params, "axes"):
+        c.line((-4.2, 0), (4.2, 0), dashed=True, stroke=0.4)
+        c.line((0, -4.2), (0, 4.2), dashed=True, stroke=0.4)
+    return c.finish(cm=6.5)
+
+
+def _spring(params: dict) -> dict:
+    kind = _choice(params, "type", ("horizontal", "vertical"))
+    m = _label(params.get("m", "m"))
+    c = Canvas()
+    s = 1.4
+    if kind == "horizontal":
+        _hatch(c, (0, 0), (0, 2.4), side=(-1, 0), n=6)
+        _hatch(c, (0, 0), (9, 0), side=(0, -1), n=14)
+        block = (6.2, s / 2)
+        _coil(c, (0, s / 2), (block[0] - s / 2, s / 2))
+        _block(c, block, (1, 0), (0, 1), s, m)
+        if _flag(params, "stretch"):
+            eq = 4.6
+            c.line((eq + s / 2, -0.3), (eq + s / 2, s + 0.6), dashed=True, stroke=0.5)
+            c.text((eq + s / 2, s + 0.6), "O", "n")
+            c.arrow((eq + s / 2, s + 0.3), (block[0] + s / 2, s + 0.3))
+            c.text(((eq + block[0]) / 2 + s / 2, s + 0.3), "x", "n")
+    else:
+        _hatch(c, (-1.6, 7), (1.6, 7), side=(0, 1), n=8)
+        block = (0, 2.2)
+        _coil(c, (0, 7), (0, block[1] + s / 2))
+        _block(c, block, (1, 0), (0, 1), s, m)
+        if _flag(params, "stretch"):
+            c.line((-1.6, 3.6), (1.6, 3.6), dashed=True, stroke=0.5)
+            c.text((1.6, 3.6), "O", "e")
+            c.arrow((1.3, 3.6), (1.3, block[1] + s / 2))
+            c.text((1.3, (3.6 + block[1] + s / 2) / 2), "x", "e")
+    return c.finish(cm=6.5)
+
+
+def _projectile(params: dict) -> dict:
+    theta = math.radians(_num(params, "angle", 45, lo=10, hi=80))
+    g = 9.8
+    u = _num(params, "u", 20, lo=1, hi=1000)
+    R = u * u * math.sin(2 * theta) / g
+    H = (u * math.sin(theta)) ** 2 / (2 * g)
+    W = 10.0
+    k = W / R
+    c = Canvas()
+    c.arrow((-0.4, 0), (W + 1.0, 0))
+    c.arrow((0, -0.4), (0, max(H * k, 2) + 1.4))
+    c.text((0, 0), "O", "sw")
+    pts = []
+    for i in range(41):
+        t = i / 40
+        x = R * t
+        y = x * math.tan(theta) - g * x * x / (2 * u * u * math.cos(theta) ** 2)
+        pts.append((x * k, max(y, 0) * k))
+    c.line(*pts, stroke=1.0)
+    c.arrow((0, 0), (2.2 * math.cos(theta), 2.2 * math.sin(theta)))
+    c.text((2.2 * math.cos(theta), 2.2 * math.sin(theta)), "u", "nw")
+    _angle_arc(c, (0, 0), 0, theta, r=1.0, label="θ")
+    top = (W / 2, H * k)
+    c.line((top[0], 0), top, dashed=True, stroke=0.6)
+    c.text((top[0], H * k / 2), "H", "e")
+    c.text((W / 2, -0.2), "R", "s")
+    c.circle((W, 0), 0.07, fill=True)
+    return c.finish(cm=8.5)
+
+
+# ---------- geometry (mathematics) ----------
+
+def _triangle(params: dict) -> dict:
+    names = _names(params, "ABC", 3)
+    unit = _label(params.get("unit", ""))
+    if "right" in params:
+        try:
+            p, q = (float(x) for x in params["right"].split(","))
+        except ValueError:
+            raise DiagramError("right= takes the two legs, e.g. right=3,4") from None
+        if p <= 0 or q <= 0:
+            raise DiagramError("right= legs must be positive")
+        B, C, A = (0.0, 0.0), (p, 0.0), (0.0, q)
+        side_text = {"a": params["right"].split(",")[0], "c": params["right"].split(",")[1], "b": ""}
+    else:
+        try:
+            a, b, cc = (float(x) for x in params.get("sides", "5,6,7").split(","))
+        except ValueError:
+            raise DiagramError("sides= takes three lengths a,b,c (BC, CA, AB), e.g. sides=5,6,7") from None
+        if min(a, b, cc) <= 0 or a + b <= cc or b + cc <= a or a + cc <= b:
+            raise DiagramError("sides= do not make a triangle (each side must be less than the sum of the others)")
+        cos_b = (a * a + cc * cc - b * b) / (2 * a * cc)
+        B, C = (0.0, 0.0), (a, 0.0)
+        A = (cc * cos_b, cc * math.sqrt(max(0.0, 1 - cos_b * cos_b)))
+        raw = params.get("sides", "5,6,7").split(",")
+        side_text = {"a": raw[0], "b": raw[1], "c": raw[2]}
+    # scale to a comfortable size
+    span = max(abs(C[0] - B[0]), abs(A[0] - B[0]), abs(A[0] - C[0]), A[1]) or 1
+    k = 7.0 / span
+    A, B, C = ((A[0] * k, A[1] * k), (B[0] * k, B[1] * k), (C[0] * k, C[1] * k))
+    pts = {names[0]: A, names[1]: B, names[2]: C}
+    c = Canvas()
+    c.poly(A, B, C, fill=False)
+    centroid = ((A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3)
+    for name, p in pts.items():
+        c.text(p, name, _anchor_away(p[0] - centroid[0], p[1] - centroid[1]))
+    for name, p in pts.items():   # right angle marks
+        others = [q for n2, q in pts.items() if n2 != name]
+        d1 = _norm((others[0][0] - p[0], others[0][1] - p[1]))
+        d2 = _norm((others[1][0] - p[0], others[1][1] - p[1]))
+        if abs(d1[0] * d2[0] + d1[1] * d2[1]) < 0.02:
+            _right_mark(c, p, d1, d2)
+    if params.get("lengths", "yes").lower() != "no":
+        for key, (p, q) in (("a", (B, C)), ("b", (C, A)), ("c", (A, B))):
+            if side_text.get(key):
+                mid = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+                c.text(mid, _with_unit(side_text[key], unit), _anchor_away(mid[0] - centroid[0], mid[1] - centroid[1]),
+                       number=True)
+    spare = iter(l for l in "DEFGPQ" if l not in names)
+    for what in ("altitude", "median", "bisector"):
+        for vertex in [v for v in params.get(what, "").split(",") if v]:
+            if vertex not in pts:
+                raise DiagramError(f"{what}= names a vertex: one of {', '.join(names)}")
+            v = pts[vertex]
+            p, q = [pts[n2] for n2 in names if n2 != vertex]
+            if what == "median":
+                foot = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2)
+            elif what == "altitude":
+                dx, dy = q[0] - p[0], q[1] - p[1]
+                t = ((v[0] - p[0]) * dx + (v[1] - p[1]) * dy) / (dx * dx + dy * dy)
+                foot = (p[0] + t * dx, p[1] + t * dy)
+                if not 0 <= t <= 1:
+                    c.line(p if t < 0 else q, foot, dashed=True, stroke=0.6)   # extend the base
+            else:
+                lp, lq = math.dist(v, p), math.dist(v, q)
+                t = lp / (lp + lq)
+                foot = (p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t)
+            c.line(v, foot, stroke=0.8)
+            if what == "altitude":
+                _right_mark(c, foot, _norm((v[0] - foot[0], v[1] - foot[1])), _norm((q[0] - p[0], q[1] - p[1])))
+            label = next(spare, "D")
+            c.text(foot, label, _anchor_away(foot[0] - v[0], foot[1] - v[1]))
+    return c.finish(cm=7)
+
+
+def _norm(d):
+    n = math.hypot(*d) or 1
+    return (d[0] / n, d[1] / n)
+
+
+def _circle_shape(c: Canvas, centre, r, steps=72):
+    c.line(*[(centre[0] + r * math.cos(2 * math.pi * k / steps), centre[1] + r * math.sin(2 * math.pi * k / steps))
+             for k in range(steps + 1)], stroke=1.0)
+
+
+def _circle(params: dict) -> dict:
+    feature = _choice(params, "feature", ("chord", "angles", "cyclic", "tangent", "tangents", "diameter"))
+    r = 4.0
+    O = (0.0, 0.0)
+    at = lambda deg: (r * math.cos(math.radians(deg)), r * math.sin(math.radians(deg)))   # noqa: E731
+    c = Canvas()
+    _circle_shape(c, O, r)
+    c.circle(O, 0.07, fill=True)
+    c.text(O, "O", "sw")
+
+    def point(p, name):
+        c.circle(p, 0.06, fill=True)
+        c.text(p, name, _anchor_away(p[0] - O[0], p[1] - O[1]))
+
+    if feature == "chord":
+        A, B = at(210), at(330)
+        M = ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)
+        c.line(A, B)
+        c.line(O, M, stroke=0.8)
+        _right_mark(c, M, (0, 1), (1, 0))
+        c.line(O, B, dashed=True, stroke=0.6)
+        point(A, "A"); point(B, "B")
+        c.text(M, "M", "s")
+    elif feature == "angles":
+        A, B, C = at(200), at(340), at(95)
+        c.line(O, A); c.line(O, B); c.line(C, A); c.line(C, B)
+        point(A, "A"); point(B, "B"); point(C, "C")
+        _angle_between(c, O, math.atan2(A[1], A[0]), math.atan2(B[1], B[0]), None)
+        _angle_between(c, C, math.atan2(A[1] - C[1], A[0] - C[0]), math.atan2(B[1] - C[1], B[0] - C[0]), None)
+    elif feature == "cyclic":
+        names = ["A", "B", "C", "D"]
+        pts = [at(d) for d in (120, 210, 320, 40)]
+        c.poly(*pts, fill=False)
+        for p, n in zip(pts, names):
+            point(p, n)
+        if _flag(params, "diagonals"):
+            c.line(pts[0], pts[2], stroke=0.6); c.line(pts[1], pts[3], stroke=0.6)
+    elif feature == "tangent":
+        P = at(300)
+        d = (-math.sin(math.radians(300)), math.cos(math.radians(300)))   # tangent direction
+        c.line((P[0] - 4 * d[0], P[1] - 4 * d[1]), (P[0] + 4 * d[0], P[1] + 4 * d[1]))
+        c.line(O, P)
+        _right_mark(c, P, _norm((O[0] - P[0], O[1] - P[1])), d)
+        point(P, "P")
+        c.text((P[0] + 3.6 * d[0], P[1] + 3.6 * d[1]), "Q", "e")
+    elif feature == "tangents":
+        dist = 2.2 * r
+        P = (dist, 0.0)
+        a = math.acos(r / dist)
+        A, B = (r * math.cos(a), r * math.sin(a)), (r * math.cos(-a), r * math.sin(-a))
+        c.line(P, A); c.line(P, B); c.line(O, A); c.line(O, B)
+        c.line(O, P, dashed=True, stroke=0.6)
+        _right_mark(c, A, _norm((O[0] - A[0], O[1] - A[1])), _norm((P[0] - A[0], P[1] - A[1])))
+        _right_mark(c, B, _norm((O[0] - B[0], O[1] - B[1])), _norm((P[0] - B[0], P[1] - B[1])))
+        point(A, "A"); point(B, "B")
+        c.circle(P, 0.06, fill=True)
+        c.text(P, "P", "e")
+    else:   # diameter: angle in a semicircle
+        A, B, C = at(180), at(0), at(65)
+        c.line(A, B); c.line(A, C); c.line(C, B)
+        _right_mark(c, C, _norm((A[0] - C[0], A[1] - C[1])), _norm((B[0] - C[0], B[1] - C[1])))
+        point(A, "A"); point(B, "B"); point(C, "C")
+    return c.finish(cm=5.5)
+
+
+def _ellipse(c: Canvas, centre, rx, ry, a1=0.0, a2=2 * math.pi, dashed=False, steps=48):
+    pts = [(centre[0] + rx * math.cos(a1 + (a2 - a1) * k / steps), centre[1] + ry * math.sin(a1 + (a2 - a1) * k / steps))
+           for k in range(steps + 1)]
+    c.line(*pts, dashed=dashed, stroke=0.6 if dashed else 1.0)
+
+
+def _solid(params: dict) -> dict:
+    kind = _choice(params, "type", ("cylinder", "cone", "sphere", "hemisphere", "cuboid", "cube"))
+    unit = _label(params.get("unit", ""))
+    lab = lambda key, sym: f"{sym} = {_with_unit(params[key], unit)}" if params.get(key) else sym   # noqa: E731
+    c = Canvas()
+    R, Hh = 2.6, 5.0
+    ry = R * 0.32
+    if kind == "cylinder":
+        _ellipse(c, (0, Hh), R, ry)
+        _ellipse(c, (0, 0), R, ry, math.pi, 2 * math.pi)
+        _ellipse(c, (0, 0), R, ry, 0, math.pi, dashed=True)
+        c.line((-R, 0), (-R, Hh)); c.line((R, 0), (R, Hh))
+        c.line((0, Hh), (R, Hh), stroke=0.7)
+        c.text((R / 2, Hh), lab("r", "r"), "n", number=True)
+        c.text((R, Hh / 2), lab("h", "h"), "e", number=True)
+    elif kind == "cone":
+        apex = (0, Hh)
+        _ellipse(c, (0, 0), R, ry, math.pi, 2 * math.pi)
+        _ellipse(c, (0, 0), R, ry, 0, math.pi, dashed=True)
+        c.line((-R, 0), apex); c.line((R, 0), apex)
+        c.line(apex, (0, 0), dashed=True, stroke=0.6)
+        c.line((0, 0), (R, 0), stroke=0.7)
+        _right_mark(c, (0, 0), (0, 1), (1, 0), size=0.25)
+        c.text((R / 2, 0), lab("r", "r"), "s", number=True)
+        c.text((0, Hh / 2), lab("h", "h"), "w", number=True)
+        if params.get("l") or _flag(params, "slant"):
+            c.text((R / 2 + 0.2, Hh / 2), lab("l", "l"), "e", number=True)
+    elif kind in ("sphere", "hemisphere"):
+        if kind == "sphere":
+            _circle_shape(c, (0, 0), R)
+            _ellipse(c, (0, 0), R, ry, math.pi, 2 * math.pi)
+            _ellipse(c, (0, 0), R, ry, 0, math.pi, dashed=True)
+        else:
+            c.line(*[(R * math.cos(math.pi * k / 36), R * math.sin(math.pi * k / 36)) for k in range(37)], stroke=1.0)
+            _ellipse(c, (0, 0), R, ry)
+        c.circle((0, 0), 0.06, fill=True)
+        c.line((0, 0), (R, 0), stroke=0.7)
+        c.text((R / 2, 0), lab("r", "r"), "s", number=True)
+        c.text((0, 0), "O", "nw")
+    else:
+        if kind == "cube":
+            a = params.get("a")
+            params = {**params, "l": a, "b": a, "h": a} if a else params
+        L, B, H = 5.0, 2.2, (3.2 if kind == "cuboid" else 5.0)
+        if kind == "cube":
+            B = 2.2
+        dx, dy = B * 0.7, B * 0.5
+        f = [(0, 0), (L, 0), (L, H), (0, H)]
+        bk = [(x + dx, y + dy) for x, y in f]
+        c.poly(*f, fill=False)
+        c.line(f[1], bk[1]); c.line(f[2], bk[2]); c.line(f[3], bk[3])
+        c.line(bk[1], bk[2]); c.line(bk[2], bk[3])
+        c.line(f[0], bk[0], dashed=True, stroke=0.6)
+        c.line(bk[0], bk[1], dashed=True, stroke=0.6)
+        c.line(bk[0], bk[3], dashed=True, stroke=0.6)
+        c.text((L / 2, 0), lab("l", "l"), "s", number=True)
+        c.text((L + dx / 2, dy / 2), lab("b", "b"), "se", number=True)
+        c.text((0, H / 2), lab("h", "h"), "w", number=True)
+    return c.finish(cm=5.5)
+
+
+def _coord(params: dict) -> dict:
+    pts = []
+    for tok in params.get("points", "").split(","):
+        if not tok.strip():
+            continue
+        try:
+            name, x, y = tok.split(":")
+            pts.append((name, float(x), float(y)))
+        except ValueError:
+            raise DiagramError(f"points= takes name:x:y, e.g. points=A:2:3,B:-1:4; got {tok!r}") from None
+    if not 1 <= len(pts) <= 8:
+        raise DiagramError("points= needs 1-8 points")
+    lim = max(5, math.ceil(max(max(abs(x), abs(y)) for _, x, y in pts)) + 1)
+    if lim > 20:
+        raise DiagramError("coordinates must lie within ±19")
+    k = 4.5 / lim
+    c = Canvas()
+    c.arrow((-lim * k - 0.3, 0), (lim * k + 0.5, 0))
+    c.arrow((0, -lim * k - 0.3), (0, lim * k + 0.5))
+    c.arrowhead((-lim * k - 0.3, 0), (-1, 0))
+    c.arrowhead((0, -lim * k - 0.3), (0, -1))
+    c.text((lim * k + 0.5, 0), "X", "e"); c.text((-lim * k - 0.3, 0), "X′", "w")
+    c.text((0, lim * k + 0.5), "Y", "n"); c.text((0, -lim * k - 0.3), "Y′", "s")
+    c.text((0, 0), "O", "sw")
+    step = 1 if lim <= 8 else 2
+    for v in range(-lim + 1, lim):
+        if v == 0 or v % step:
+            continue
+        c.line((v * k, -0.08), (v * k, 0.08), stroke=0.5)
+        c.line((-0.08, v * k), (0.08, v * k), stroke=0.5)
+        if _flag(params, "numbers"):
+            c.text((v * k, -0.1), _fmt(v), "s", number=True)
+            c.text((-0.1, v * k), _fmt(v), "w", number=True)
+    where = {}
+    for name, x, y in pts:
+        p = (x * k, y * k)
+        where[name] = p
+        c.circle(p, 0.08, fill=True)
+        c.text(p, f"{name}({_fmt(x)}, {_fmt(y)})" if _flag(params, "values") else name,
+               _anchor_away(x or 1, y or 1), number=True)
+    for pair in [j for j in params.get("join", "").split(",") if j]:
+        if pair == "all":
+            loop = [where[n] for n, _, _ in pts] + [where[pts[0][0]]]
+            c.line(*loop, stroke=0.9)
+            continue
+        if len(pair) != 2 or pair[0] not in where or pair[1] not in where:
+            raise DiagramError(f"join= takes pairs of point names like AB,BC (or all); got {pair!r}")
+        c.line(where[pair[0]], where[pair[1]], stroke=0.9)
+    return c.finish(cm=7)
+
+
 # ---------- entry points ----------
 
 def figure(spec: str, force_full: bool = False) -> dict:
@@ -626,7 +1168,11 @@ def figure(spec: str, force_full: bool = False) -> dict:
             return _prism(params, full)
         if kind == "circuit":
             return _circuit(params)
-        return _graph(params)
+        if kind == "graph":
+            return _graph(params)
+        return {"incline": _incline, "pulley": _pulley, "forces": _forces, "spring": _spring,
+                "projectile": _projectile, "triangle": _triangle, "circle": _circle, "solid": _solid,
+                "coord": _coord}[kind](params)
     except DiagramError:
         raise
     except (ValueError, ZeroDivisionError, OverflowError) as e:
@@ -655,17 +1201,60 @@ def attach_figures(paper: dict) -> dict:
     return paper
 
 
-PROMPT_HELP = """Figures: a question that needs a figure (ray diagram, circuit, graph) sets "diagram" to ONE line in \
-this syntax; the server draws it exactly, so refer to it in the text ("in the figure"). Otherwise "diagram" is null.
-- lens type=convex|concave f=<focal length cm> u=<object distance cm> h=<object height cm> show=setup|full
-- mirror type=concave|convex f=<cm> u=<cm> h=<cm> show=setup|full
-- slab i=<angle of incidence°> n=<refractive index> show=setup|full
-- prism A=<prism angle°> i=<angle of incidence°> n=<refractive index> show=setup|full
-- circuit E=<cell label, e.g. 6V> r=<internal resistance label, optional> parts=<elements in series, comma-separated>: \
-R:<ohms> resistor (R1:<ohms> names it R₁), L bulb, A ammeter, V voltmeter, K key; a parallel group is (branch|branch) \
-and a branch may chain elements with +, e.g. parts=R1:4,(R2:6|R3:3+A),K
-- graph x=<x-axis label> y=<y-axis label> then points=x:y,x:y,... (straight segments) or k=<k> xmax=<x> (y = k/x); \
-labels use _ for spaces, e.g. x=V_(cm³)
-show=setup draws only the arrangement (object, lens/mirror, F, 2F) for "draw the ray diagram" or "find the image" \
-questions; the answer key then gets the full ray diagram. show=full draws the rays and the image. Use a figure only \
-where it helps, at most about one question in four."""
+# One line of syntax per kind, for the user prompt (only the kinds a subject uses are sent).
+KIND_HELP = {
+    "lens": "lens type=convex|concave f=<focal length cm> u=<object distance cm> h=<object height cm> show=setup|full",
+    "mirror": "mirror type=concave|convex f=<cm> u=<cm> h=<cm> show=setup|full",
+    "slab": "slab i=<angle of incidence°> n=<refractive index> show=setup|full",
+    "prism": "prism A=<prism angle°> i=<angle of incidence°> n=<refractive index> show=setup|full",
+    "circuit": "circuit E=<cell label, e.g. 6V> r=<internal resistance label, optional> parts=<elements in series, "
+               "comma-separated>: R:<ohms> resistor (R1:<ohms> names it R₁), L bulb, A ammeter, V voltmeter, K key; "
+               "a parallel group is (branch|branch) and a branch may chain elements with +, e.g. parts=R1:4,(R2:6|R3:3+A),K",
+    "graph": "graph x=<x-axis label> y=<y-axis label> then points=x:y,x:y,... (straight segments) or k=<k> xmax=<x> "
+             "(y = k/x); first quadrant only",
+    "incline": "incline angle=<°> m=<block label> forces=<some of W,N,f,F,components> motion=down|up "
+               "(f opposes the motion; components draws mg sinθ and mg cosθ)",
+    "pulley": "pulley type=atwood|table m1=<label> m2=<label> forces=yes|no friction=yes|no (table: m1 on the table, "
+              "m2 hanging)",
+    "forces": "forces list=<label:angle,...> (angle in degrees anticlockwise from the right; numeric labels like 10N "
+              "set the arrow lengths) body=box|dot axes=yes|no",
+    "spring": "spring type=horizontal|vertical m=<block label> stretch=yes|no (stretch marks the equilibrium O and x)",
+    "projectile": "projectile u=<speed> angle=<°> (draws the path with u, θ, H and R marked)",
+    "triangle": "triangle sides=<BC,CA,AB> or right=<BC,AB> (right angle at B) names=ABC unit=<as in the question> "
+                "lengths=yes|no altitude=<vertex> median=<vertex> bisector=<vertex>",
+    "circle": "circle feature=chord|angles|cyclic|tangent|tangents|diameter diagonals=yes|no (fixed labelled figures: "
+              "chord AB with OM ⟂ AB; angles AOB and ACB; cyclic ABCD; tangent at P; tangents PA, PB from P; "
+              "diameter AB with C on the circle)",
+    "solid": "solid type=cylinder|cone|sphere|hemisphere|cuboid|cube r= h= l= b= a= unit=<as in the question> "
+             "(given values are written on the figure; leave out the ones the student must find)",
+    "coord": "coord points=A:2:3,B:-1:4 join=AB,BC|all values=yes|no numbers=yes|no (axes through O in all quadrants)",
+}
+SUBJECT_KINDS = {
+    "physics": ("lens", "mirror", "slab", "prism", "circuit", "graph", "incline", "pulley", "forces", "spring",
+                "projectile"),
+    "physical_science": ("lens", "mirror", "slab", "prism", "circuit", "graph", "incline", "pulley", "forces",
+                         "spring", "projectile"),
+    "mathematics": ("triangle", "circle", "solid", "coord", "graph"),
+}
+
+
+def prompt_help(subject: str) -> str | None:
+    """The figure syntax for this subject's prompt, or None if the subject has no figures."""
+    kinds = SUBJECT_KINDS.get(subject)
+    if not kinds:
+        return None
+    lines = ["Figures: a question that needs a figure sets \"diagram\" to ONE line in this syntax; the server draws "
+             "it exactly, so refer to it in the text (\"in the figure\"). Otherwise \"diagram\" is null."]
+    lines += [f"- {KIND_HELP[k]}" for k in kinds]
+    lines.append("Labels use _ for spaces, e.g. x=V_(cm³). Write units as the question does (e.g. unit=সেমি. in a "
+                 "Bengali maths paper). Write values on the figure only when the question gives them; never put the "
+                 "answer on the figure. Leave out options you don't need.")
+    if "lens" in kinds:
+        lines.append("show=setup draws only the arrangement (object, lens/mirror, F, 2F) for \"draw the ray diagram\" "
+                     "or \"find the image\" questions; the answer key then gets the full ray diagram. show=full draws "
+                     "the rays and the image.")
+    lines.append("Give a question a figure wherever a WB textbook or board paper would print one: geometry proofs "
+                 "(\"প্রমাণ করো\") and questions about a particular circle, triangle, solid or set of points; "
+                 "ray-diagram, circuit, inclined-plane, pulley and force problems; graphs to read. A typical paper has "
+                 "2-5 figures. Definitions, statements and plain calculations need none.")
+    return "\n".join(lines)

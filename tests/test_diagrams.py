@@ -20,6 +20,18 @@ ALL_KINDS = [
     "prism A=60 i=45 n=1.5", "circuit E=6V r=1Ω parts=R1:4,(R2:6|R3:3+A),K",
     "graph x=t_(s) y=v_(m/s) points=0:0,2:10,4:10,6:0", "graph x=V y=P k=12 xmax=6",
     "lens type=convex f=10 u=30 h=2 show=setup", "slab i=30 show=setup", "prism show=setup",
+    # phase 2: mechanics
+    "incline angle=30 m=5kg forces=W,N,f", "incline angle=40 forces=components,F motion=up",
+    "pulley type=atwood m1=2kg m2=3kg forces=yes", "pulley type=table forces=yes friction=yes",
+    "forces list=10N:0,20N:90,15N:225 axes=yes", "forces list=F:30,mg:270,N:90 body=dot",
+    "spring type=horizontal stretch=yes", "spring type=vertical stretch=yes", "projectile u=20 angle=45",
+    # phase 2: geometry
+    "triangle sides=5,6,7 unit=cm altitude=A", "triangle right=3,4 unit=সেমি. median=B bisector=C",
+    "circle feature=chord", "circle feature=angles", "circle feature=cyclic diagonals=yes", "circle feature=tangent",
+    "circle feature=tangents", "circle feature=diameter", "solid type=cylinder r=7 h=10 unit=cm",
+    "solid type=cone r=3 h=4 slant=yes", "solid type=sphere r=7", "solid type=hemisphere r=5",
+    "solid type=cuboid l=10 b=6 h=4 unit=cm", "solid type=cube a=5",
+    "coord points=A:2:3,B:-1:4,C:-3:-2 join=all values=yes numbers=yes",
 ]
 
 
@@ -31,7 +43,7 @@ def test_every_kind_draws_within_its_frame(spec):
         points = [it["c"]] if it["t"] == "c" else [it["p"]] if it["t"] == "x" else it["p"]
         for x, y in points:
             assert -0.01 <= x <= fig["w"] + 0.01 and -0.01 <= y <= fig["h"] + 0.01
-    assert fig["h"] < 1.2 * fig["w"], "the figure should not be stretched tall"
+    assert fig["cm"] * fig["h"] / fig["w"] <= diagrams.MAX_HEIGHT_CM + 0.01, "the figure prints too tall"
 
 
 @pytest.mark.parametrize("kind, curve, f, u, v, m", [
@@ -92,6 +104,14 @@ def test_snell_law():
     ("graph x=t y=v points=1:2", "2-12 points"),
     ("graph x=t y=v points=0:0,1:-3", "first quadrant"),
     ("lens " + "x=1 " * 60, "1-200 characters"),
+    ("triangle sides=1,2,10", "do not make a triangle"),
+    ("triangle sides=3,4,5 altitude=Z", "names a vertex"),
+    ("circle feature=star", "feature="),
+    ("forces list=a", "label:angle"),
+    ("coord points=A:30:1", "within"),
+    ("coord points=A:1:1 join=AZ", "join="),
+    ("incline forces=X", "forces="),
+    ("projectile angle=89", "between"),
 ])
 def test_bad_specs_explain_themselves(spec, message):
     with pytest.raises(diagrams.DiagramError, match=message):
@@ -132,7 +152,8 @@ def test_bank_keeps_the_diagram_and_shows_the_figure():
 def test_every_kind_renders_in_the_pdf(tmp_path):
     base = json.loads((Path(__file__).parent / "fixtures" / "sample_paper_bn.json").read_text(encoding="utf-8"))
     template = {**base["sections"][-1]["questions"][0], "or_question": None}
-    qs = [{**template, "number": str(10 + i), "text": "চিত্রটি দেখো।", "diagram": s} for i, s in enumerate(ALL_KINDS)]
+    qs = [{**template, "number": str(10 + i), "text": "চিত্রটি দেখো।", "diagram": s, "marks": 2}
+          for i, s in enumerate(ALL_KINDS)]
     base["sections"] = [{"title": "ক", "instructions": None, "attempt": None, "questions": qs}]
     base["full_marks"] = sum(q["marks"] for q in qs)
     for size in ("a4", "a5"):
@@ -141,3 +162,74 @@ def test_every_kind_renders_in_the_pdf(tmp_path):
         assert pdfs["paper"].stat().st_size > 20_000 and pdfs["key"].stat().st_size > 5_000
         data = json.loads((out / "paper.json").read_text(encoding="utf-8"))
         assert all(q["figure"] for q in data["sections"][0]["questions"])
+
+
+def _lines(fig, stroke=None):
+    return [it["p"] for it in fig["items"] if it["t"] == "l" and (stroke is None or it["s"] == stroke)]
+
+
+def test_triangle_altitude_is_perpendicular_and_sides_match():
+    fig = diagrams.figure("triangle sides=5,6,7 altitude=A lengths=yes unit=cm")
+    A, B, C = (_text(fig, n) for n in "ABC")
+    D = _text(fig, "D")
+    # A text sits beside its vertex, so compare the altitude line itself: it starts at A and ends on BC at 90°.
+    altitude = next(p for p in _lines(fig, 0.8) if len(p) == 2)
+    (ax, ay), (dx, dy) = altitude
+    bc = next(p for p in fig["items"] if p["t"] == "g")["p"]   # the triangle: A, B, C
+    (bx, by), (cx, cy) = bc[1], bc[2]
+    assert abs((ax - dx) * (cx - bx) + (ay - dy) * (cy - by)) < 1e-6
+    sides = sorted(math.dist(bc[i], bc[(i + 1) % 3]) for i in range(3))
+    assert sides[0] / sides[2] == pytest.approx(5 / 7, rel=1e-3) and sides[1] / sides[2] == pytest.approx(6 / 7, rel=1e-3)
+    assert {"৫ cm", "5 cm"} & {it["s"] for it in fig["items"] if it["t"] == "x"}
+    assert D and A and B and C
+
+
+def test_tangents_meet_the_radii_at_right_angles():
+    fig = diagrams.figure("circle feature=tangents")
+    segs = [p for p in _lines(fig, 0.8) if len(p) == 2]
+    # radii OA, OB and tangents PA, PB share the touching points
+    by_end = {}
+    for a, b in segs:
+        by_end.setdefault(tuple(b), []).append(a)
+        by_end.setdefault(tuple(a), []).append(b)
+    right = 0
+    for point, others in by_end.items():
+        for i in range(len(others)):
+            for j in range(i + 1, len(others)):
+                u = (others[i][0] - point[0], others[i][1] - point[1])
+                v = (others[j][0] - point[0], others[j][1] - point[1])
+                if abs(u[0] * v[0] + u[1] * v[1]) < 1e-3 * math.hypot(*u) * math.hypot(*v):
+                    right += 1
+    assert right >= 2
+
+
+def test_projectile_height_and_range():
+    fig = diagrams.figure("projectile u=20 angle=45")
+    path = max(_lines(fig, 1.0), key=len)
+    xs, ys = [p[0] for p in path], [p[1] for p in path]
+    rng, height = max(xs) - min(xs), max(ys) - min(ys)
+    assert height / rng == pytest.approx(math.tan(math.radians(45)) / 4, rel=0.02)   # H/R = tanθ/4
+
+
+def test_friction_opposes_the_motion():
+    down = diagrams.figure("incline angle=30 forces=f motion=down")
+    up = diagrams.figure("incline angle=30 forces=f motion=up")
+    def friction_dx(fig):
+        arrow = next(p for p in _lines(fig, 1.0) if len(p) == 2 and math.dist(*p) == pytest.approx(1.4, abs=0.01))
+        return arrow[1][0] - arrow[0][0]
+    assert friction_dx(down) > 0 > friction_dx(up)   # sliding down: friction points up the slope (to the right)
+
+
+def test_tall_figures_are_printed_narrower():
+    fig = diagrams.figure("pulley type=atwood")
+    assert fig["cm"] * fig["h"] / fig["w"] == pytest.approx(diagrams.MAX_HEIGHT_CM, rel=0.01)
+
+
+def test_each_subject_gets_its_own_figures():
+    maths = diagrams.prompt_help("mathematics")
+    physics = diagrams.prompt_help("physics")
+    assert "triangle sides=" in maths and "lens type=" not in maths
+    assert "incline angle=" in physics and "triangle sides=" not in physics
+    assert diagrams.prompt_help("history") is None
+    req = GenerateRequest(class_level=9, subject="mathematics", topic="ত্রিভুজ", full_marks=40)
+    assert "circle feature=" in build_user_prompt(req, "bn")
