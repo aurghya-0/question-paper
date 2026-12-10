@@ -949,7 +949,7 @@ a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .
   border: 1.5px solid var(--rule);
   border-radius: .625rem;
 }
-.bank-q.picked { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
+.bank-q.picked { border-color: var(--ink); background: #F4F6FC; }
 .bank-chapter { margin: 0; font-size: .875rem; color: var(--pencil); }
 .bank-text { margin: .25rem 0 0; font-size: 1.0625rem; line-height: 1.6; white-space: pre-line; }
 .bank-math { margin: .25rem 0 0; font-family: ui-monospace, monospace; font-size: .9375rem; color: var(--graphite); }
