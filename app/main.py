@@ -418,11 +418,12 @@ def bank_search(class_level: int = Query(ge=5, le=12), subject: str = Query(max_
                 group: str | None = Query(default=None, pattern="^(mcq|very_short|short|long)$"),
                 difficulty: str | None = Query(default=None, pattern="^(easy|medium|hard)$"),
                 q: str | None = Query(default=None, max_length=100),
+                sort: str = Query(default="chapter", pattern="^(chapter|-?marks|-?difficulty|type|newest)$"),
                 limit: int = Query(default=30, ge=1, le=100), offset: int = Query(default=0, ge=0),
                 user: db.User | None = Depends(auth.current_user)):
     """Shared question bank for all signed-in teachers: questions for one class and subject, with filters."""
     questions, total = bank.search(class_level, subject, semester=semester, chapter=chapter, group=group,
-                                   difficulty=difficulty, text=q, limit=limit, offset=offset)
+                                   difficulty=difficulty, text=q, sort=sort, limit=limit, offset=offset)
     return {"questions": questions, "total": total, "facets": bank.facets(class_level, subject, semester)}
 
 

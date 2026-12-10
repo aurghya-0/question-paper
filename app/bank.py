@@ -101,13 +101,27 @@ def _where(class_level: int, subject: str, semester: int | None = None, chapter:
     return " AND ".join(clauses), args
 
 
+# Column sorts for the bank table (fixed SQL, never built from user input).
+_LEVEL = "CASE difficulty WHEN 'easy' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END"
+SORTS = {
+    "chapter": "chapter, marks, id DESC",
+    "marks": "marks, chapter, id DESC",
+    "-marks": "marks DESC, chapter, id DESC",
+    "difficulty": f"{_LEVEL}, chapter, id DESC",
+    "-difficulty": f"{_LEVEL} DESC, chapter, id DESC",
+    "type": "type, chapter, id DESC",
+    "newest": "id DESC",
+}
+
+
 def search(class_level: int, subject: str, *, semester=None, chapter=None, group=None, difficulty=None, text=None,
-           limit: int = 30, offset: int = 0) -> tuple[list[dict], int]:
+           sort: str = "chapter", limit: int = 30, offset: int = 0) -> tuple[list[dict], int]:
     where, args = _where(class_level, subject, semester, chapter, group, difficulty, text)
+    order = SORTS.get(sort, SORTS["chapter"])
     with db.connect() as c:
         total = c.execute(f"SELECT COUNT(*) FROM bank_questions WHERE {where}", args).fetchone()[0]
         rows = c.execute(
-            f"SELECT * FROM bank_questions WHERE {where} ORDER BY chapter, marks, id DESC LIMIT ? OFFSET ?",
+            f"SELECT * FROM bank_questions WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?",
             (*args, limit, offset),
         ).fetchall()
     return [_public(r) for r in rows], total

@@ -137,3 +137,16 @@ def test_build_paper_rejects_mixed_or_missing_questions(client):  # noqa: F811
     assert client.post("/api/bank/papers", json={"question_ids": [ten, 999999]}).status_code == 404
     one_mark = [q["id"] for q in bank.search(10, "physical_science", group="mcq")[0]][:1]
     assert client.post("/api/bank/papers", json={"question_ids": one_mark}).status_code == 422   # under 5 marks
+
+
+def test_search_sorts_by_column():
+    bank.add_paper("job1", None, "physical_science", sample())
+    marks = [q["marks"] for q in bank.search(10, "physical_science", sort="marks", limit=100)[0]]
+    assert marks == sorted(marks)
+    marks = [q["marks"] for q in bank.search(10, "physical_science", sort="-marks", limit=100)[0]]
+    assert marks == sorted(marks, reverse=True)
+    order = {"easy": 0, "medium": 1, "hard": 2}
+    levels = [order[q["difficulty"]] for q in bank.search(10, "physical_science", sort="difficulty", limit=100)[0]]
+    assert levels == sorted(levels)
+    unknown = bank.search(10, "physical_science", sort="nonsense; DROP TABLE x", limit=100)[1]   # falls back
+    assert unknown == len(all_questions(sample()))

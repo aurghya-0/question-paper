@@ -299,7 +299,24 @@
 
       <p class="hint" id="bank-count"></p>
       <p class="error" id="bank-error" role="alert" hidden></p>
-      <ul class="bank-list" id="bank-list"></ul>
+      <div class="bank-table-wrap" id="bank-table-wrap" hidden>
+        <table class="bank-table">
+          <caption class="visually-hidden">প্রশ্নভাণ্ডারের প্রশ্ন। কলামের নামে চাপ দিয়ে সাজান।</caption>
+          <thead>
+            <tr>
+              <th scope="col" class="col-pick"><input type="checkbox" id="bank-pick-all" aria-label="এই পাতার সব প্রশ্ন বাছাই"></th>
+              <th scope="col" class="col-n">ক্রম</th>
+              <th scope="col" class="col-q">প্রশ্ন</th>
+              <th scope="col" class="col-chapter" aria-sort="ascending"><button type="button" class="sort" data-sort="chapter">অধ্যায়</button></th>
+              <th scope="col" class="col-type" aria-sort="none"><button type="button" class="sort" data-sort="type">ধরন</button></th>
+              <th scope="col" class="col-level" aria-sort="none"><button type="button" class="sort" data-sort="difficulty">কাঠিন্য</button></th>
+              <th scope="col" class="col-marks" aria-sort="none"><button type="button" class="sort" data-sort="marks">নম্বর</button></th>
+              <th scope="col" class="col-admin" id="bank-admin-col" hidden><span class="visually-hidden">সরান</span></th>
+            </tr>
+          </thead>
+          <tbody id="bank-list"></tbody>
+        </table>
+      </div>
       <button type="button" class="btn btn-line btn-small" id="bank-more" hidden>আরও প্রশ্ন দেখুন</button>
 
       <div class="basket" id="basket" hidden>

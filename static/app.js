@@ -1173,7 +1173,7 @@ $("again").addEventListener("click", () => {
 const GROUP_LABELS = { mcq: "MCQ", very_short: "অতি সংক্ষিপ্ত", short: "সংক্ষিপ্ত", long: "রচনাধর্মী" };
 const LEVEL_LABELS = { easy: "সহজ", medium: "মাঝারি", hard: "কঠিন" };
 const bankState = {
-  class_level: null, subject: null, semester: "", chapter: "", group: "", difficulty: "", q: "",
+  class_level: null, subject: null, semester: "", chapter: "", group: "", difficulty: "", q: "", sort: "chapter",
   offset: 0, total: 0, pageSize: 30, request: 0,
 };
 const basket = new Map();   // question id -> question; all from one class + subject
@@ -1225,6 +1225,7 @@ $("bank").addEventListener("change", (e) => {
     resetBankFilters();
     renderBankSubjects(bankState.subject);
     $("bank-list").replaceChildren();
+    $("bank-table-wrap").hidden = true;
     $("bank-count").textContent = bankState.subject ? "" : "এবার বিষয় বেছে নিন।";
     if (bankState.subject) loadBank(true);
   } else if (t.name === "bank-subject") {
@@ -1261,6 +1262,7 @@ async function loadBank(reset) {
   const params = new URLSearchParams({ class_level: bankState.class_level, subject: bankState.subject,
     limit: bankState.pageSize, offset: bankState.offset });
   for (const k of ["semester", "chapter", "group", "difficulty", "q"]) if (bankState[k]) params.set(k, bankState[k]);
+  params.set("sort", bankState.sort);
   $("bank-error").hidden = true;
   let res, data;
   try { ({ res, data } = await call(`/api/bank?${params}`)); } catch {
@@ -1273,9 +1275,13 @@ async function loadBank(reset) {
   renderBankFacets(data.facets);
   bankState.total = data.total;
   bankState.offset += data.questions.length;
+  const start = bankResults.size;
   for (const q of data.questions) bankResults.set(q.id, q);
-  const cards = data.questions.map(bankCard);
-  if (reset) $("bank-list").replaceChildren(...cards); else $("bank-list").append(...cards);
+  const rows = data.questions.map((q, i) => bankRow(q, start + i + 1));
+  if (reset) $("bank-list").replaceChildren(...rows); else $("bank-list").append(...rows);
+  $("bank-table-wrap").hidden = bankResults.size === 0;
+  $("bank-admin-col").hidden = me?.role !== "admin";
+  syncPickAll();
   $("bank-more").hidden = bankState.offset >= data.total;
   $("bank-count").textContent = !data.facets.total
     ? "এই শ্রেণি আর বিষয়ের প্রশ্ন এখনও ভাণ্ডারে নেই। প্রশ্নপত্র তৈরি হলে প্রশ্নগুলি এখানে জমা হবে।"
@@ -1299,17 +1305,14 @@ function renderBankFacets(f) {
   check("bank-level", bankState.difficulty);
 }
 
-function bankCard(q) {
+/** One question as a table row. On phones the cells stack, each with its column name (data-label). */
+function bankRow(q, n) {
   const isBn = q.language === "bn";
   const OPT = isBn ? ["ক", "খ", "গ", "ঘ"] : ["a", "b", "c", "d"];
-  const pick = el("label", { className: "chip pick" },
-    el("input", { type: "checkbox", className: "pick-input", value: q.id, checked: basket.has(q.id) }),
-    el("span", { textContent: "বাছাই" }));
-  pick.querySelector("input").setAttribute("aria-label", `প্রশ্ন বাছাই: ${q.text.slice(0, 60)}`);
+  const pick = el("input", { type: "checkbox", className: "pick-input", value: q.id, checked: basket.has(q.id) });
+  pick.setAttribute("aria-label", `প্রশ্ন ${bn(n)} বাছাই`);
 
-  const meta = [GROUP_LABELS[q.group] || q.type, LEVEL_LABELS[q.difficulty] || q.difficulty, `${bn(q.marks)} নম্বর`];
-  const body = el("div", { className: "bank-q-body", lang: q.language },
-    el("p", { className: "bank-chapter", textContent: q.chapter || "অধ্যায় জানা নেই" }),
+  const body = el("td", { className: "col-q", lang: q.language },
     el("p", { className: "bank-text", textContent: q.text }));
   if (q.math) body.append(el("p", { className: "bank-math", textContent: q.math }));
   if (q.options) {
@@ -1318,26 +1321,69 @@ function bankCard(q) {
   }
   if (q.answer) {
     body.append(el("details", { className: "bank-answer" },
-      el("summary", { textContent: "উত্তর" }), el("p", { textContent: q.answer })));
+      el("summary", { textContent: "উত্তর দেখুন" }), el("p", { textContent: q.answer })));
   }
-  const footer = el("div", { className: "bank-q-foot" },
-    el("span", { className: "bank-meta", textContent: meta.join(", ") }), pick);
+  const cell = (className, label, text) => {
+    const td = el("td", { className, textContent: text });
+    td.dataset.label = label;
+    return td;
+  };
+  const row = el("tr", { className: `bank-q${basket.has(q.id) ? " picked" : ""}` },
+    el("td", { className: "col-pick" }, pick),
+    cell("col-n", "ক্রম", bn(n)),
+    body,
+    cell("col-chapter", "অধ্যায়", q.chapter || "জানা নেই"),
+    cell("col-type", "ধরন", GROUP_LABELS[q.group] || q.type),
+    cell("col-level", "কাঠিন্য", LEVEL_LABELS[q.difficulty] || q.difficulty),
+    cell("col-marks", "নম্বর", bn(q.marks)),
+  );
+  row.dataset.id = q.id;
   if (me?.role === "admin") {
-    const del = el("button", { type: "button", className: "link paper-delete", textContent: "ভাণ্ডার থেকে সরান" });
+    const del = el("button", { type: "button", className: "link paper-delete", textContent: "সরান" });
+    del.setAttribute("aria-label", `প্রশ্ন ${bn(n)} ভাণ্ডার থেকে সরান`);
     del.addEventListener("click", async () => {
       if (!confirm("প্রশ্নটি ভাণ্ডার থেকে সরাবেন? যে প্রশ্নপত্রে এটি আছে সেগুলি বদলাবে না।")) return;
       const { res, data } = await call(`/api/bank/${q.id}`, { method: "DELETE" });
       if (handleAuthStatus(res)) return;
       if (!res.ok) return showMessage($("bank-error"), data?.detail || "সরানো যায়নি।");
       basket.delete(q.id);
+      bankResults.delete(q.id);
       updateBasket();
-      card.remove();
+      row.remove();
     });
-    footer.append(del);
+    row.append(el("td", { className: "col-admin" }, del));
   }
-  const card = el("li", { className: `bank-q${basket.has(q.id) ? " picked" : ""}` }, body, footer);
-  card.dataset.id = q.id;
-  return card;
+  return row;
+}
+
+/** The header checkbox: ticked when every listed question is picked, mixed when some are. */
+function syncPickAll() {
+  const boxes = [...document.querySelectorAll("#bank-list .pick-input")];
+  const on = boxes.filter((b) => b.checked).length;
+  $("bank-pick-all").checked = boxes.length > 0 && on === boxes.length;
+  $("bank-pick-all").indeterminate = on > 0 && on < boxes.length;
+}
+
+$("bank-pick-all").addEventListener("change", (e) => {
+  e.stopPropagation();
+  const on = $("bank-pick-all").checked;
+  for (const box of document.querySelectorAll("#bank-list .pick-input")) {
+    if (box.checked !== on) { box.checked = on; togglePick(Number(box.value), on); }
+  }
+});
+
+// Column sorting: first click sorts ascending; marks and difficulty toggle on a second click.
+for (const button of document.querySelectorAll(".bank-table .sort")) {
+  button.addEventListener("click", () => {
+    const key = button.dataset.sort;
+    const toggles = key === "marks" || key === "difficulty";
+    bankState.sort = toggles && bankState.sort === key ? `-${key}` : key;
+    for (const th of document.querySelectorAll(".bank-table th[aria-sort]")) {
+      const k = th.querySelector(".sort").dataset.sort;
+      th.setAttribute("aria-sort", bankState.sort === k ? "ascending" : bankState.sort === `-${k}` ? "descending" : "none");
+    }
+    loadBank(true);
+  });
 }
 
 function togglePick(id, on) {
@@ -1345,6 +1391,7 @@ function togglePick(id, on) {
   if (on && q) basket.set(id, q); else basket.delete(id);
   document.querySelector(`.bank-q[data-id="${id}"]`)?.classList.toggle("picked", on);
   updateBasket();
+  syncPickAll();
 }
 
 function basketMarks() { return [...basket.values()].reduce((n, q) => n + q.marks, 0); }
@@ -1367,6 +1414,7 @@ $("basket-clear").addEventListener("click", () => {
   basket.clear();
   for (const input of document.querySelectorAll(".pick-input")) input.checked = false;
   for (const card of document.querySelectorAll(".bank-q.picked")) card.classList.remove("picked");
+  syncPickAll();
   updateBasket();
 });
 
