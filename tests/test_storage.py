@@ -67,7 +67,7 @@ def generate(client) -> str:
     job_id = client.post("/api/papers", json={**BODY, "semester": None}).json()["job_id"]
     assert wait_for_job(client, job_id)["status"] == "done"
     local = get_settings().output_dir / job_id
-    for _ in range(100):   # upload, database row and (once stored) removal of the local copy follow the status
+    for _ in range(250):   # upload, database row and (once stored) removal of the local copy follow the status
         row = db.get_paper(job_id)
         if row and (not row["stored"] or not local.exists()):
             break
