@@ -442,6 +442,7 @@ class BankPaperRequest(BaseModel):
     exam_name: str | None = Field(default=None, max_length=120)
     school_name: str | None = Field(default=None, max_length=120)
     font: str | None = Field(default=None, pattern="^(sans|serif)$")
+    page_size: str = Field(default="a4", pattern="^(a4|a5|b5)$")
     include_answer_key: bool = True
 
 
@@ -460,7 +461,7 @@ async def bank_build_paper(body: BankPaperRequest, user: db.User | None = Depend
     try:
         paper = Paper.model_validate(bank.build_paper(
             questions, duration_minutes=body.duration_minutes, exam_name=body.exam_name,
-            school_name=body.school_name, font=body.font))
+            school_name=body.school_name, font=body.font, page_size=body.page_size))
     except ValueError as e:
         raise HTTPException(422, f"এই প্রশ্নগুলি দিয়ে প্রশ্নপত্র বানানো গেল না: {e}") from e
 

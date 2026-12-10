@@ -154,7 +154,7 @@ def delete(question_id: int) -> bool:
 
 
 def build_paper(questions: list[dict], *, duration_minutes: int, exam_name: str | None, school_name: str | None,
-                font: str | None) -> dict:
+                font: str | None, page_size: str = "a4") -> dict:
     """A paper (as a dict for models.Paper) from chosen bank questions, laid out MCQ → very short → short → long.
 
     All questions must share class, subject and language; marks add up to the full marks (no "answer any")."""
@@ -197,6 +197,7 @@ def build_paper(questions: list[dict], *, duration_minutes: int, exam_name: str 
         "exam_name": exam_name, "school_name": school_name,
         "semester": semesters.pop() if len(semesters) == 1 else None,
         "font": font,
+        "page_size": page_size,
         "general_instructions": GENERAL_INSTRUCTIONS[language],
         "sections": sections,
     }

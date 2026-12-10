@@ -164,6 +164,10 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
   (`boards.ENGLISH_LANGUAGE_SUBJECTS`) default to `en`. The template prints Bengali numerals, ক/খ/গ/ঘ options and
   "অথবা" for `bn` papers. Prompts must ask for natural textbook Bengali with WB textbook terms (e.g. উষ্ণতা, not
   তাপমাত্রা), not translated English.
+- Paper size: `page_size` = "a4" (default), "b5" (ISO, 176×250 mm) or "a5", a header fact like `font` (form step ৪
+  and the bank's build options). The template scales every text size through `pt()` by `k` (B5 0.91, A5 0.85) and
+  uses smaller margins; MCQ options drop to two columns (one on A5) by option length. Use `pt(x)`, never a bare
+  `Xpt`, for any new text size (`test_smaller_pages_use_smaller_text` checks).
 - Paper font: `font` = "sans" (Noto Sans Bengali + Noto Sans) or "serif" (Noto Serif Bengali + Libertinus Serif),
   chosen in step ৪; null = sans for Bengali papers, serif for English ones. After any template change, run `python scripts/render_fixture.py` and look at the `bn` PDF, not just the tests.
 - Unicode super/subscripts (10⁻²³, CO₂) are rewritten to `super`/`sub` by show rules in the template, because

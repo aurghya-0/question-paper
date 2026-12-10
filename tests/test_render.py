@@ -62,3 +62,29 @@ def test_default_font_follows_language(tmp_path):
     assert b"NotoSansBengali" in bn
     en = render_paper(load("sample_paper_en.json"), tmp_path / "en", modes=("paper",))["paper"].read_bytes()
     assert b"LibertinusSerif" in en
+
+
+# Page width × height in points: A4, ISO B5 and A5.
+PAGE_SIZES = {"a4": (595.27, 841.88), "b5": (498.89, 708.66), "a5": (419.52, 595.27)}
+
+
+@pytest.mark.parametrize("size", ["a4", "b5", "a5"])
+@pytest.mark.parametrize("name", ["sample_paper_bn.json", "sample_paper_en.json"])
+def test_page_sizes(name, size, tmp_path):
+    import re
+    paper = load(name).model_copy(update={"page_size": size})
+    pdfs = render_paper(paper, tmp_path)
+    for mode in ("paper", "key"):
+        boxes = re.findall(rb"/MediaBox\[0 0 ([\d.]+) ([\d.]+)\]", pdfs[mode].read_bytes())
+        assert boxes, "no page found"
+        w, h = (float(x) for x in boxes[0])
+        assert (round(w), round(h)) == tuple(round(x) for x in PAGE_SIZES[size])
+
+
+def test_smaller_pages_use_smaller_text():
+    """Every text size in the template goes through pt(), which scales A4 sizes down for B5 and A5."""
+    import re
+    template = (Path(__file__).parent.parent / "templates" / "paper.typ").read_text(encoding="utf-8")
+    assert "#let k = (a4: 1.0, b5: 0.91, a5: 0.85).at(page-size)" in template
+    assert "size: pt(11.5)" in template
+    assert not re.search(r"text\(\d", template), "a text size not scaled by pt()"

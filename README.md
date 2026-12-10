@@ -18,6 +18,7 @@ Claude for the questions, checks them, and returns a print-ready **question pape
 - **WB board layout.** Groups ক–ঘ: MCQs, very short answers ("answer any N"), short answers and long
   answers or numericals. Marks always add up exactly.
 - **Chapter-wise or full-syllabus papers**, from 10 to 100 marks, with an answer key.
+- **Three paper sizes:** A4, or B5 and A5 with smaller text and margins to save paper.
 - **Two paper fonts:** Noto Sans Bengali (clean) or Noto Serif Bengali (textbook look), both shipped with the app.
 - **Editable marks breakdown.** The form shows the paper's sections like a marks column (বিভাগ - ক … ১ × ৭ = ৭);
   teachers can change question types, marks, counts, "answer any N" and অথবা choices, with a live total.

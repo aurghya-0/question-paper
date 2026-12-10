@@ -103,6 +103,7 @@ class QuestionGenerator(ABC):
             topic=req.topic or boards.full_syllabus_label(language, req.semester),
             semester=req.semester,
             font=req.font,
+            page_size=req.page_size,
             language=language,
             full_marks=req.full_marks,
             duration_minutes=req.duration_minutes,

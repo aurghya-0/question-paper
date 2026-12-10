@@ -6,6 +6,12 @@
 
 #let mode = sys.inputs.at("mode", default: "paper")
 #let p = json(sys.inputs.at("data", default: "paper.json"))
+
+// Page size: A4 (default), or the smaller A5 / ISO B5 with every text size and margin scaled down.
+#let page-size = p.at("page_size", default: none)
+#let page-size = if page-size in ("a5", "b5") { page-size } else { "a4" }
+#let k = (a4: 1.0, b5: 0.91, a5: 0.85).at(page-size)
+#let pt(x) = x * k * 1pt
 #let is-bn = p.language == "bn"
 
 // ---------- language helpers ----------
@@ -78,9 +84,13 @@
 
 #set document(title: p.subject + " — " + p.topic)
 #set page(
-  paper: "a4",
-  margin: (x: 1.8cm, top: 1.6cm, bottom: 1.8cm),
-  footer: context align(center, text(9pt, num(counter(page).get().first()))),
+  paper: (a4: "a4", b5: "iso-b5", a5: "a5").at(page-size),
+  margin: (
+    a4: (x: 1.8cm, top: 1.6cm, bottom: 1.8cm),
+    b5: (x: 1.5cm, top: 1.4cm, bottom: 1.5cm),
+    a5: (x: 1.2cm, top: 1.1cm, bottom: 1.3cm),
+  ).at(page-size),
+  footer: context align(center, text(pt(9), num(counter(page).get().first()))),
 )
 // Typeface: "sans" = Noto Sans Bengali (+ Noto Sans for Latin), "serif" = Noto Serif Bengali (+ Libertinus
 // Serif, built into typst). Default: sans for Bengali papers, serif for English ones.
@@ -90,7 +100,7 @@
 #let latin-font = if serif { "Libertinus Serif" } else { "Noto Sans" }
 #set text(
   font: if is-bn { (bengali-font, latin-font) } else { (latin-font, bengali-font) },
-  size: 11.5pt,
+  size: pt(11.5),
   lang: p.language,
 )
 #set par(justify: false, leading: 0.75em)
@@ -115,23 +125,23 @@
   align(center, {
     let school = opt-or-none(p, "school_name")
     if school != none {
-      text(16pt, weight: "bold", school)
+      text(pt(16), weight: "bold", school)
       linebreak()
     }
-    text(if school != none { 11pt } else { 14pt }, weight: "bold", p.at("board_name", default: p.board))
+    text(if school != none { pt(11) } else { pt(14) }, weight: "bold", p.at("board_name", default: p.board))
     let exam = opt-or-none(p, "exam_name")
     if exam != none {
       linebreak()
-      text(12pt, exam)
+      text(pt(12), exam)
     }
     linebreak()
-    text(13pt, weight: "bold", class-label + " — " + p.subject)
+    text(pt(13), weight: "bold", class-label + " — " + p.subject)
     if subtitle != none {
       linebreak()
-      text(12pt, weight: "bold", subtitle)
+      text(pt(12), weight: "bold", subtitle)
     }
     linebreak()
-    text(10pt, style: "italic", L.topic + ": " + p.topic)
+    text(pt(10), style: "italic", L.topic + ": " + p.topic)
   })
   v(0.3em)
   grid(
@@ -148,10 +158,12 @@
 #let options-grid(q) = {
   let opts = q.at("options", default: none)
   if opts == none or opts.len() == 0 { return }
-  let short = opts.all(o => o.clusters().len() <= 18)
+  // Four options in a row when they are short enough for the page width, else two (or one on A5).
+  let longest = calc.max(..opts.map(o => o.clusters().len()))
+  let (four, two) = (a4: (18, 1000), b5: (14, 1000), a5: (9, 22)).at(page-size)
   v(-0.2em)
   grid(
-    columns: if short { (1fr,) * 4 } else { (1fr, 1fr) },
+    columns: if longest <= four { (1fr,) * 4 } else if longest <= two { (1fr, 1fr) } else { (1fr,) },
     row-gutter: 0.55em,
     column-gutter: 0.8em,
     ..opts.enumerate().map(((i, o)) => [(#L.opt.at(i)) #o]),
@@ -200,8 +212,8 @@
   block(sticky: true, below: 0.6em, grid(
     columns: (1fr, auto, 1fr),
     [],
-    align(center, text(12.5pt, weight: "bold", s.title)),
-    align(right, text(10.5pt, section-marks(s))),
+    align(center, text(pt(12.5), weight: "bold", s.title)),
+    align(right, text(pt(10.5), section-marks(s))),
   ))
   let instr = ()
   let att = s.at("attempt", default: none)
@@ -209,7 +221,7 @@
   let si = opt-or-none(s, "instructions")
   if si != none { instr.push(si) }
   if instr.len() > 0 {
-    block(sticky: true, below: 0.7em, text(11pt, instr.join([ ])))
+    block(sticky: true, below: 0.7em, text(pt(11), instr.join([ ])))
   }
   for q in s.questions { question(q) }
 }
@@ -232,7 +244,7 @@
   header(subtitle: L.answer-key)
   for s in p.sections {
     v(0.5em)
-    align(center, text(12pt, weight: "bold", s.title))
+    align(center, text(pt(12), weight: "bold", s.title))
     v(0.2em)
     grid(
       columns: (3.4em, 1fr),
@@ -259,7 +271,7 @@
   let gi = p.at("general_instructions", default: ())
   if gi.len() > 0 {
     v(0.2em)
-    text(10.5pt, {
+    text(pt(10.5), {
       strong(L.instructions + ":")
       list(tight: true, ..gi)
     })

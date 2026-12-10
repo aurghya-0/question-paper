@@ -180,6 +180,14 @@ def test_font_choice_reaches_the_paper():
     assert run(gen, REQUEST).font is None   # no choice: the template picks by language
 
 
+def test_page_size_reaches_the_paper():
+    gen, _ = generator(message(FIXTURE))
+    req = GenerateRequest(class_level=10, subject="physical_science", topic="গ্যাস", page_size="a5")
+    assert run(gen, req).page_size == "a5"
+    gen, _ = generator(message(FIXTURE))
+    assert run(gen, REQUEST).page_size == "a4"
+
+
 def test_schema_sent_to_claude_stays_small():
     """Anthropic rejects structured-output schemas that are "too complex" (a 400). That happened once when the
     Paper schema grew a `font` field. Claude only writes instructions and sections; header facts come from the

@@ -27,6 +27,8 @@ def _is_placeholder(s: str, min_chars: int) -> bool:
     return len(_FILLER.sub("", s)) < min_chars
 
 
+PageSize = Literal["a4", "a5", "b5"]
+
 QuestionType = Literal["mcq", "very_short", "short", "long", "fill_blank", "true_false", "match"]
 
 
@@ -124,6 +126,7 @@ class Paper(BaseModel):
     font: Literal["sans", "serif"] | None = Field(
         default=None, description="Paper typeface; null = sans for Bengali papers, serif for English ones"
     )
+    page_size: PageSize = Field(default="a4", description="a4, or a5 / b5 (ISO) with smaller text")
     general_instructions: list[str] = Field(default_factory=list)
     sections: list[Section] = Field(min_length=1)
 
@@ -212,6 +215,7 @@ class GenerateRequest(BaseModel):
     font: Literal["sans", "serif"] | None = Field(
         default=None, description="'sans' = Noto Sans Bengali, 'serif' = Noto Serif Bengali; null = by language"
     )
+    page_size: PageSize = Field(default="a4", description="a4, or the smaller a5 / b5 with smaller text")
 
     @model_validator(mode="after")
     def _check_subject(self) -> "GenerateRequest":

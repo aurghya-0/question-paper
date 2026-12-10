@@ -532,6 +532,7 @@ function updateOptionalNote() {
   if (checked("language") === "en") bits.push("English");
   if (!$("key").checked) bits.push("উত্তরসংকেত ছাড়া");
   if (checked("font") === "serif") bits.push("সেরিফ ফন্ট");
+  if (checked("page") && checked("page") !== "a4") bits.push(`${checked("page").toUpperCase()} কাগজ`);
   $("optional-note").textContent = bits.length ? bits.join(", ") : "বিদ্যালয়, পরীক্ষার নাম, ভাষা";
 }
 
@@ -549,6 +550,7 @@ function restore() {
   if (s) check("language", s.default_language);
   check("scope", saved.scope || "topic");
   check("font", saved.font || (s?.default_language === "en" ? "serif" : "sans"));
+  check("page", saved.page || "a4");
   applyScope();
   applyExam();
   updateOptionalNote();
@@ -577,7 +579,8 @@ document.addEventListener("change", (e) => {
   if (t.id === "school") remember({ school: t.value.trim() });
   if (t.id === "exam") remember({ exam: t.value.trim() });
   if (t.name === "font") { remember({ font: t.value }); renderPaperPreview(); }
-  if (["school", "exam", "key"].includes(t.id) || t.name === "language" || t.name === "font") updateOptionalNote();
+  if (t.name === "page") { remember({ page: t.value }); renderPaperPreview(); }
+  if (["school", "exam", "key"].includes(t.id) || ["language", "font", "page"].includes(t.name)) updateOptionalNote();
   hideError();
 });
 
@@ -623,6 +626,7 @@ function buildRequest() {
     notes: $("notes").value.trim() || null,
     include_answer_key: $("key").checked,
     font: checked("font"),
+    page_size: checked("page") || "a4",
   };
 }
 
@@ -1371,6 +1375,7 @@ $("basket-build").addEventListener("click", async () => {
     $("basket-options").hidden = false;
     $("basket-exam").value = $("basket-exam").value || $("exam").value;
     check("basket-font", checked("font") || "sans");
+    check("basket-page", checked("page") || "a4");
     $("basket-build").textContent = "এখনই প্রশ্নপত্র বানান";
     return;
   }
@@ -1387,6 +1392,7 @@ $("basket-build").addEventListener("click", async () => {
         exam_name: $("basket-exam").value.trim() || null,
         school_name: $("school").value.trim() || null,
         font: checked("basket-font"),
+        page_size: checked("basket-page") || "a4",
         include_answer_key: $("basket-key").checked,
       }),
     });
@@ -1418,6 +1424,8 @@ function renderPaperPreview() {
   sheet.classList.toggle("outline", !finished);
   const font = finished ? (shownPaper.font || (shownPaper.language === "en" ? "serif" : "sans")) : checked("font");
   sheet.classList.toggle("serif", font === "serif");
+  const page = finished ? (shownPaper.page_size || "a4") : (checked("page") || "a4");
+  for (const size of ["a5", "b5"]) sheet.classList.toggle(`page-${size}`, page === size);
   // The outline is a visual sketch; only the finished paper is real content for screen readers.
   if (finished) sheet.removeAttribute("aria-hidden"); else sheet.setAttribute("aria-hidden", "true");
   $("paper-pane-note").textContent = finished

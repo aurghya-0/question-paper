@@ -1011,3 +1011,10 @@ a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .
 .part-head { display: flex; align-items: center; gap: .75rem; }
 .part-head select { flex: 1; }
 .part-add { justify-self: start; min-height: 2.75rem; }
+
+/* ---------- paper size in the desktop preview: the sheet takes the page's shape and smaller text ---------- */
+
+@media (min-width: 64rem) {
+  .paper-a4.page-b5 { max-width: 44rem; min-height: 62.5rem; padding: 2.75rem 3rem 3.5rem; font-size: .92rem; }
+  .paper-a4.page-a5 { max-width: 37rem; min-height: 52.5rem; padding: 2.25rem 2.5rem 3rem; font-size: .86rem; }
+}
