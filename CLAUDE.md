@@ -108,7 +108,9 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
    (render) and to result payloads; the template's `draw-figure` and app.js's `figureSvg` draw the same shapes.
    `show=setup` questions get the full ray diagram in the answer key. `diagrams.prompt_help(subject)` puts the syntax
    for that subject's kinds (`SUBJECT_KINDS`: physics, physical_science, mathematics) in the user prompt, with
-   guidance on where WB papers print figures (without it Claude added none). Never let the model write Typst/SVG.
+   guidance on where WB papers print figures, in every section incl. MCQs (without it Claude added none, then only to
+   long questions). MCQ / one-liner / ≤2-mark figures print at `SMALL_SCALE` beside the text (`side`; the answer
+   key's figure stays full size). Never let the model write Typst/SVG.
 14. **Teachers can override the breakdown.** `GenerateRequest.blueprint` = list of `SectionSpec` (kind
    mcq|very_short|short|long|mixed, marks_each, count, extra = "answer any count", or_questions). A "mixed" section
    combines 2-4 question types of the same marks in order (`parts`: kind + count, summing to count; no extras or

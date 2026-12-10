@@ -222,12 +222,21 @@
 }
 
 #let question-body(q) = {
-  q.text
   let m = opt-or-none(q, "math")
-  if m != none {
-    block(above: 0.7em, below: 0.5em, math.equation(block: true, numbering: none, eval(m, mode: "math")))
+  let words = {
+    q.text
+    if m != none {
+      block(above: 0.7em, below: 0.5em, math.equation(block: true, numbering: none, eval(m, mode: "math")))
+    }
   }
-  figure-block(q)
+  let fig = q.at("figure", default: none)
+  if fig != none and fig.at("side", default: 0) == 1 {
+    // Small questions (MCQ, one-liners, 1-2 marks): the smaller figure sits beside the text; options run below.
+    grid(columns: (1fr, auto), column-gutter: 1em, align: (left + top, right + top), words, draw-figure(fig))
+  } else {
+    words
+    figure-block(q)
+  }
   options-grid(q)
 }
 

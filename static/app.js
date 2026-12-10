@@ -1276,7 +1276,7 @@ const ANCHORS = {   // side of the point -> [text-anchor, dominant-baseline, dx,
 function figureSvg(fig, digits = String) {
   const svg = document.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", `0 0 ${fig.w} ${fig.h}`);
-  svg.setAttribute("class", "q-figure");
+  svg.setAttribute("class", fig.side ? "q-figure q-figure-side" : "q-figure");
   svg.setAttribute("role", "img");
   svg.setAttribute("aria-label", "প্রশ্নের চিত্র");
   svg.style.width = `min(100%, ${fig.cm * 2.2}rem)`;

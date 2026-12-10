@@ -1198,7 +1198,20 @@ def attach_figures(paper: dict) -> dict:
                         item["figure_key"] = key_figure(item["diagram"])
                     except DiagramError:
                         item["figure"] = item["figure_key"] = None
+                        continue
+                    if _is_small(item):
+                        # A 1-2 mark question: a smaller figure beside the text, not a half-page one under it.
+                        item["figure"]["cm"] = round(item["figure"]["cm"] * SMALL_SCALE, 2)
+                        item["figure"]["side"] = 1
     return paper
+
+
+SMALL_TYPES = {"mcq", "very_short", "fill_blank", "true_false", "match"}
+SMALL_SCALE = 0.62
+
+
+def _is_small(q: dict) -> bool:
+    return not q.get("parts") and (q.get("type") in SMALL_TYPES or (q.get("marks") or 0) <= 2)
 
 
 # One line of syntax per kind, for the user prompt (only the kinds a subject uses are sent).
@@ -1253,8 +1266,11 @@ def prompt_help(subject: str) -> str | None:
         lines.append("show=setup draws only the arrangement (object, lens/mirror, F, 2F) for \"draw the ray diagram\" "
                      "or \"find the image\" questions; the answer key then gets the full ray diagram. show=full draws "
                      "the rays and the image.")
-    lines.append("Give a question a figure wherever a WB textbook or board paper would print one: geometry proofs "
-                 "(\"প্রমাণ করো\") and questions about a particular circle, triangle, solid or set of points; "
-                 "ray-diagram, circuit, inclined-plane, pulley and force problems; graphs to read. A typical paper has "
-                 "2-5 figures. Definitions, statements and plain calculations need none.")
+    lines.append("Give a question a figure wherever a WB textbook or board paper would print one, in ANY section: "
+                 "MCQs and very short questions too (e.g. \"চিত্রে ∠ACB-এর মান কত?\" with four options, \"চিত্রের "
+                 "বর্তনীতে তুল্য রোধ কত?\", \"লেখচিত্রটি কোন সূত্র মেনে চলে?\"), as well as short and long ones: "
+                 "geometry proofs (\"প্রমাণ করো\") and questions about a particular circle, triangle, solid or set of "
+                 "points; ray-diagram, circuit, inclined-plane, pulley and force problems; graphs to read. Spread "
+                 "figures across the sections; a typical paper has 3-6. Definitions, statements and plain calculations "
+                 "need none.")
     return "\n".join(lines)

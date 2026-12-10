@@ -233,3 +233,23 @@ def test_each_subject_gets_its_own_figures():
     assert diagrams.prompt_help("history") is None
     req = GenerateRequest(class_level=9, subject="mathematics", topic="ত্রিভুজ", full_marks=40)
     assert "circle feature=" in build_user_prompt(req, "bn")
+
+
+def test_small_questions_get_a_smaller_figure_beside_the_text():
+    big = diagrams.figure("circle feature=angles")["cm"]
+    paper = {"sections": [{"questions": [
+        {"type": "mcq", "marks": 1, "diagram": "circle feature=angles"},
+        {"type": "short", "marks": 2, "diagram": "circle feature=angles"},
+        {"type": "long", "marks": 5, "diagram": "circle feature=angles"},
+        {"type": "long", "marks": 2, "diagram": "circle feature=angles", "parts": [{"text": "x", "marks": 1}] * 2},
+        {"type": "mcq", "marks": 1, "diagram": "lens type=convex f=10 u=30 h=2 show=setup"},
+    ]}]}
+    qs = diagrams.attach_figures(paper)["sections"][0]["questions"]
+    assert [q["figure"].get("side", 0) for q in qs] == [1, 1, 0, 0, 1]
+    assert qs[0]["figure"]["cm"] == pytest.approx(big * diagrams.SMALL_SCALE, abs=0.01)
+    assert qs[2]["figure"]["cm"] == big
+    assert qs[4]["figure_key"].get("side", 0) == 0   # the answer key's full ray diagram stays full size
+
+
+def test_prompt_invites_figures_in_every_section():
+    assert "MCQs and very short questions too" in diagrams.prompt_help("mathematics")
