@@ -79,6 +79,12 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
    deleted (kept for the admin's cost totals). A failed upload never fails the paper (local copy until
    `JOB_TTL_HOURS`). New `papers` columns are added by `db.init_db()` on startup (in-place migration).
    Tests use a fake storage (`tests/test_storage.py`); the boto3 client is checked offline with botocore's Stubber.
+16. **The server keeps no papers and no unrecoverable data when R2 is configured.** Once a paper is uploaded and
+   logged, its local job folder is deleted (status/reopen/download then use the DB row + R2). The SQLite database is
+   backed up to `backups/app-<UTC>.db.gz` in R2 (`app/backup.py`: online backup API, gzip, keep `BACKUP_KEEP`),
+   within `BACKUP_INTERVAL_MINUTES` of a change (`backup.mark_dirty()` after account changes and papers) and once at
+   startup if none exist. `deploy.sh` restores the newest backup on a server whose database has no accounts.
+   `python -m app.manage list-backups | backup-now | restore-backup [--key] [--force] | has-database`.
 14. **Teachers can override the breakdown.** `GenerateRequest.blueprint` = list of `SectionSpec` (kind
    mcq|very_short|short|long, marks_each, count, extra = "answer any count", or_questions); it must add up to
    full marks (after the semester rule sets them), max 5 sections / 80 questions. `boards.plan_for()` picks the
@@ -103,7 +109,7 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `AUTH_REQUIRED`, `DATABASE_PATH`, `SECRET_KEY`, `SESSION_DAYS`,
 `LOGIN_ATTEMPTS_PER_15_MIN`, `PRICE_*_PER_MTOK`, `USD_TO_INR`, `RATE_LIMIT_PER_IP_PER_HOUR`, `DAILY_PAPER_LIMIT`,
 `MAX_CONCURRENT_GENERATIONS`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_ENDPOINT`,
-`R2_URL_SECONDS`, `TYPST_BIN`, `OUTPUT_DIR`, `JOB_TTL_HOURS`, `TYPST_TIMEOUT_SECONDS`. Never commit `.env`; never expose keys to the frontend.
+`R2_URL_SECONDS`, `BACKUP_INTERVAL_MINUTES`, `BACKUP_KEEP`, `TYPST_BIN`, `OUTPUT_DIR`, `JOB_TTL_HOURS`, `TYPST_TIMEOUT_SECONDS`. Never commit `.env`; never expose keys to the frontend.
 
 ## Frontend (`static/`: index.html, app.css, app.js — no build step)
 - Mobile first, Bengali UI (polite আপনি forms). Served at `/` by FastAPI; data from `/api/meta`, `POST /api/papers`.

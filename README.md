@@ -162,6 +162,11 @@ A small VPS (1 vCPU, 1 GB RAM) is enough, since the heavy work happens at Anthro
 3. Copy the **Access Key ID**, **Secret Access Key** and your **Account ID** into `.env`:
    `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. Then run `sudo ./deploy.sh` again.
 
+With R2 configured the server keeps **no papers** (they are deleted locally once uploaded) and backs up the
+accounts database to `backups/` in the same bucket within 10 minutes of any change (newest 30 kept). On a new
+server, `deploy.sh` restores the newest backup automatically. By hand:
+`sudo docker exec question-paper python -m app.manage list-backups` / `backup-now`.
+
 Teachers never get bucket URLs: the app checks the paper is theirs and redirects to a link that expires after
 five minutes. A paper is a few hundred KB, so storage costs are negligible.
 

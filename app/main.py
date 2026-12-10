@@ -12,7 +12,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from app import accounts, auth, boards, db, jobs
+from app import accounts, auth, backup, boards, db, jobs
 from app.config import get_settings
 from app.llm import factory
 from app.llm.base import GenerationError
@@ -42,7 +42,9 @@ async def lifespan(app: FastAPI):
             log.warning("SECRET_KEY is not set: sessions will end whenever the server restarts")
         if not db.has_any_user():
             log.warning("No accounts yet: create the first admin with  python -m app.manage create-admin")
+    backups = asyncio.create_task(backup.backup_loop())   # no-op unless R2 is configured
     yield
+    backups.cancel()
 
 
 app = FastAPI(title="Question Paper Creator", lifespan=lifespan)
@@ -216,8 +218,16 @@ async def _run_job(job_id: str, job_path: Path, req: GenerateRequest, owner: int
                 has_key=bool(result.get("key_url")), stored=stored,
             )
         )
+        logged = True
     except Exception:
+        logged = False
         log.exception("could not log paper %s", job_id)
+    backup.mark_dirty()
+
+    # Once the paper is safely in R2 and recorded, keep nothing on the server: status, reopening and downloads
+    # now come from the database row and R2 (see _find_paper / _stored_result / download).
+    if stored and logged:
+        await run_in_threadpool(shutil.rmtree, job_path, True)
 
 
 def _file_title(req: GenerateRequest, job_id: str) -> str:

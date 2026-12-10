@@ -34,6 +34,8 @@ class Storage(Protocol):
     def url(self, key: str, expires: int) -> str: ...
     def read(self, key: str) -> bytes: ...
     def delete(self, keys: list[str]) -> None: ...
+    def put_bytes(self, key: str, data: bytes, content_type: str) -> None: ...
+    def list_keys(self, prefix: str) -> list[str]: ...
 
 
 class R2Storage:
@@ -76,6 +78,19 @@ class R2Storage:
     def delete(self, keys: list[str]) -> None:
         for key in keys:
             self.client.delete_object(Bucket=self.bucket, Key=key)
+
+    def put_bytes(self, key: str, data: bytes, content_type: str) -> None:
+        self.client.put_object(Bucket=self.bucket, Key=key, Body=data, ContentType=content_type)
+
+    def list_keys(self, prefix: str) -> list[str]:
+        keys, token = [], None
+        while True:
+            kwargs = {"Bucket": self.bucket, "Prefix": prefix, **({"ContinuationToken": token} if token else {})}
+            page = self.client.list_objects_v2(**kwargs)
+            keys += [o["Key"] for o in page.get("Contents", [])]
+            if not page.get("IsTruncated"):
+                return sorted(keys)
+            token = page["NextContinuationToken"]
 
 
 def r2_configured(s: Settings | None = None) -> bool:

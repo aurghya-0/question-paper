@@ -127,6 +127,22 @@ fi
 say "Building the image (first build takes a few minutes)"
 docker build -t "$APP:latest" "$DIR"
 
+# ---------- 4b. restore the database on a fresh server ----------
+
+# Accounts and the paper list are backed up to R2 (app/backup.py). On a new or rebuilt server the database volume
+# is empty: bring the newest backup back before the app starts, so nothing is lost.
+if [[ -n "$(get_env R2_BUCKET)" ]]; then
+  oneoff=(docker run --rm --env-file "$ENV_FILE" -v "$DATA_VOLUME:/app/data" "$APP:latest")
+  if ! "${oneoff[@]}" python -m app.manage has-database 2>/dev/null; then
+    if "${oneoff[@]}" python -m app.manage list-backups 2>/dev/null | grep -q '\.db\.gz$'; then
+      say "Empty database on this server: restoring the newest backup from R2"
+      "${oneoff[@]}" python -m app.manage restore-backup || die "restoring the backup failed (see above)"
+    else
+      echo "No database backups in R2 yet: starting with an empty database."
+    fi
+  fi
+fi
+
 # ---------- 5. run ----------
 
 say "Starting the app"
@@ -247,5 +263,5 @@ cat <<EOF
   Update to the latest code:                                       sudo ./deploy.sh
   App logs:                docker logs -f $APP
   Generated papers:        Docker volume '$VOLUME' (deleted after JOB_TTL_HOURS, default 24)
-  Accounts database:       Docker volume '$DATA_VOLUME' (back it up)
+  Accounts database:       Docker volume '$DATA_VOLUME', backed up to R2 automatically (python -m app.manage list-backups)
 EOF

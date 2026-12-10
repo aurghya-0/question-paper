@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     r2_bucket: str = ""
     r2_endpoint: str = ""
     r2_url_seconds: int = 300   # lifetime of the presigned links teachers are redirected to
+    # Database backups to R2 (app/backup.py): within this many minutes of a change; keep this many.
+    backup_interval_minutes: int = 10
+    backup_keep: int = 30
 
     typst_bin: str = "typst"
     typst_timeout_seconds: int = 30

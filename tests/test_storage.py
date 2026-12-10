@@ -38,6 +38,12 @@ class FakeStorage:
         for k in keys:
             self.objects.pop(k, None)
 
+    def put_bytes(self, key, data, content_type):
+        self.objects[key] = {"body": data, "type": content_type, "filename": None}
+
+    def list_keys(self, prefix):
+        return sorted(k for k in self.objects if k.startswith(prefix))
+
 
 @pytest.fixture
 def fake():
@@ -60,15 +66,17 @@ def client(tmp_path, monkeypatch, fake):
 def generate(client) -> str:
     job_id = client.post("/api/papers", json={**BODY, "semester": None}).json()["job_id"]
     assert wait_for_job(client, job_id)["status"] == "done"
-    for _ in range(50):   # the upload and database row are written just after the status
-        if db.get_paper(job_id):
+    local = get_settings().output_dir / job_id
+    for _ in range(100):   # upload, database row and (once stored) removal of the local copy follow the status
+        row = db.get_paper(job_id)
+        if row and (not row["stored"] or not local.exists()):
             break
         time.sleep(0.02)
     return job_id
 
 
 def expire_local_copy(job_id):
-    shutil.rmtree(get_settings().output_dir / job_id)
+    shutil.rmtree(get_settings().output_dir / job_id, ignore_errors=True)
 
 
 def test_finished_paper_is_uploaded_and_logged(client, fake):
@@ -94,8 +102,19 @@ def test_history_lists_papers_newest_first(client):
     assert [p["job_id"] for p in page["papers"]] == [first]
 
 
-def test_recent_paper_opens_from_local_folder(client):
+def test_uploaded_paper_leaves_nothing_on_the_server(client, fake):
     job_id = generate(client)
+    assert not (get_settings().output_dir / job_id).exists()      # no local copy once it is in R2
+    data = client.get(f"/api/papers/{job_id}").json()             # the poll that follows still finds it
+    assert data["status"] == "done" and data["paper"]["full_marks"] == 40
+    r = client.get(f"/api/papers/{job_id}/paper.pdf", follow_redirects=False)
+    assert r.status_code == 302 and r.headers["location"].startswith("https://r2.test/")
+
+
+def test_paper_without_r2_opens_from_local_folder(client, monkeypatch):
+    monkeypatch.setattr(main, "get_storage", lambda: None)
+    job_id = generate(client)
+    assert (get_settings().output_dir / job_id).exists()
     r = client.get(f"/api/papers/{job_id}/paper.pdf", follow_redirects=False)
     assert r.status_code == 200 and r.content.startswith(b"%PDF")
     assert r.headers["content-disposition"].startswith("inline")

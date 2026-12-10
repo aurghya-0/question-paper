@@ -7,7 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from app import auth, db
+from app import auth, backup, db
 from app.config import get_settings
 from app.ratelimit import AttemptLimiter
 
@@ -106,6 +106,7 @@ def change_password(body: PasswordChange, request: Request, response: Response,
     fresh = db.get_user(user.id)
     auth.set_session_cookie(response, request, fresh)   # keep this device signed in
     log.info("password changed: user %s", user.id)
+    backup.mark_dirty()
     return {"user": fresh.public()}
 
 
@@ -150,6 +151,7 @@ def create_user(body: NewUser, admin: db.User = Depends(auth.admin_user)):
     temp = auth.temporary_password()
     user = db.create_user(mobile, body.name.strip(), auth.hash_password(temp), body.role, must_change_password=True)
     log.info("admin %s created user %s (%s)", admin.id, user.id, body.role)
+    backup.mark_dirty()
     return {"user": user.public(), "temporary_password": temp}
 
 
@@ -168,6 +170,7 @@ def update_user(user_id: int, body: UserUpdate, admin: db.User = Depends(auth.ad
     if fields.get("active") is False or "role" in fields:
         db.bump_session_version(user.id)   # sign them out so the change takes effect at once
     log.info("admin %s updated user %s: %s", admin.id, user.id, sorted(fields))
+    backup.mark_dirty()
     return {"user": db.get_user(user.id).public()}
 
 
@@ -178,4 +181,5 @@ def reset_password(user_id: int, admin: db.User = Depends(auth.admin_user)):
     db.update_user(user.id, password_hash=auth.hash_password(temp), must_change_password=True)
     db.bump_session_version(user.id)
     log.info("admin %s reset the password of user %s", admin.id, user.id)
+    backup.mark_dirty()
     return {"user": db.get_user(user.id).public(), "temporary_password": temp}
