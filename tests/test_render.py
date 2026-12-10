@@ -26,7 +26,7 @@ def test_fixture_compiles(name, tmp_path):
 
 def test_bad_math_falls_back_to_text(tmp_path):
     paper = load("sample_paper_bn.json")
-    paper.sections[2].questions[2].math = "P V = (( broken"
+    paper.sections[2].questions[2].math = "P V = frac(1, 2"   # unclosed call
     pdfs = render_paper(paper, tmp_path, modes=("paper",))
     assert pdfs["paper"].exists()
     written = json.loads((tmp_path / "paper.json").read_text(encoding="utf-8"))

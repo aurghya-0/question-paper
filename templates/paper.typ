@@ -155,18 +155,43 @@
 
 // ---------- question rendering ----------
 
+// Text may carry inline Typst math between $ signs, for what plain Unicode can't show (matrices, determinants,
+// stacked fractions): "A = $mat(1, 2; 3, 4)$ হলে". An odd number of $ means it is plain text after all.
+#let rich(s) = {
+  if type(s) != str { return s }
+  let bits = s.split("$")
+  if calc.even(bits.len()) { return s }
+  for (i, b) in bits.enumerate() {
+    if calc.even(i) { b } else if b.trim() != "" {
+      // Full-size entries: inline math would shrink a matrix to script size.
+      math.equation(block: false, math.display(eval(b, mode: "math")))
+    }
+  }
+}
+
+// About how many characters wide a string prints: a matrix counts as one row of its entries.
+#let print-len(s) = {
+  let bits = s.split("$")
+  if calc.even(bits.len()) { return s.clusters().len() }
+  bits.enumerate().map(((i, b)) => if calc.even(i) { b.clusters().len() } else {
+    let rows = b.split(";").len()
+    let bare = b.replace(regex("delim: *\"[^\"]*\" *,?|mat\\(|[ ,()]"), "")
+    calc.ceil(bare.clusters().len() / rows) + 2 * rows
+  }).sum()
+}
+
 #let options-grid(q) = {
   let opts = q.at("options", default: none)
   if opts == none or opts.len() == 0 { return }
   // Four options in a row when they are short enough for the page width, else two (or one on A5).
-  let longest = calc.max(..opts.map(o => o.clusters().len()))
+  let longest = calc.max(..opts.map(print-len))
   let (four, two) = (a4: (18, 1000), b5: (14, 1000), a5: (9, 22)).at(page-size)
   v(-0.2em)
   grid(
     columns: if longest <= four { (1fr,) * 4 } else if longest <= two { (1fr, 1fr) } else { (1fr,) },
     row-gutter: 0.55em,
     column-gutter: 0.8em,
-    ..opts.enumerate().map(((i, o)) => [(#L.opt.at(i)) #o]),
+    ..opts.enumerate().map(((i, o)) => [(#L.opt.at(i)) #rich(o)]),
   )
 }
 
@@ -224,7 +249,7 @@
 #let question-body(q) = {
   let m = opt-or-none(q, "math")
   let words = {
-    q.text
+    rich(q.text)
     if m != none {
       block(above: 0.7em, below: 0.5em, math.equation(block: true, numbering: none, eval(m, mode: "math")))
     }
@@ -246,7 +271,7 @@
 // A split question prints its stem, then one row per part, (ক) (খ) … each with its own marks on the right.
 #let question-parts(q) = q.at("parts", default: ()).enumerate().map(((i, part)) => (
   [],
-  grid(columns: (2.2em, 1fr), column-gutter: 0.2em, [(#L.opt.at(i))], part.text),
+  grid(columns: (2.2em, 1fr), column-gutter: 0.2em, [(#L.opt.at(i))], rich(part.text)),
   align(right, num(part.marks)),
 )).flatten()
 
@@ -305,17 +330,17 @@
   let a = opt-or-none(q, "answer")
   let label = if q.type == "mcq" and a != none and q.options.contains(a) {
     let i = q.options.position(o => o == a)
-    "(" + L.opt.at(i) + ") " + a
-  } else if a != none { a } else { L.no-answer }
+    [(#L.opt.at(i)) #rich(a)]
+  } else if a != none { rich(a) } else { L.no-answer }
   let parts = q.at("parts", default: ())
   if parts.len() > 0 {
     // A split question: one answer per part, labelled like the paper; an overall answer (rare) comes first.
     let lines = parts.enumerate().map(((i, part)) => grid(
       columns: (2.2em, 1fr), column-gutter: 0.2em, [(#L.opt.at(i))],
-      if part.answer.trim() != "" { part.answer } else { L.no-answer },
+      if part.answer.trim() != "" { rich(part.answer) } else { L.no-answer },
     ))
     label = {
-      if a != none { a; linebreak() }
+      if a != none { rich(a); linebreak() }
       stack(spacing: 0.5em, ..lines)
     }
   }

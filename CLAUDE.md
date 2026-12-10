@@ -179,7 +179,13 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 
 ## Conventions
 - Type hints everywhere; async route handlers; the generator is async.
-- Question text is plain text. Math goes in the separate `math` field (Typst math syntax).
+- Question text is plain text. A displayed formula goes in the separate `math` field (Typst math syntax). Matrices,
+  determinants and other 2-D math go inline between `$` signs in text, options, answers and parts
+  (`A = $mat(1, 2; 3, 4)$`, determinant `$mat(delim: "|", ...)$`); the template's `rich()` evals them at display
+  size, app.js `rich()` draws matrices as small grids. `app/mathtext.py` tidies the model's usual slips before
+  compiling (`xy` → `x y`, `cosθ` → `cos θ`, `a_ij` → `a_(i j)`, unknown words quoted) and never evals an
+  expression containing `#`. If the paper fails to compile, `render._failing_math` finds the failing expressions by
+  compiling them in halves and prints only those as plain text.
 - **Target users are Bengali-medium schools.** `language` defaults to `bn`; only English-language subjects
   (`boards.ENGLISH_LANGUAGE_SUBJECTS`) default to `en`. The template prints Bengali numerals, ক/খ/গ/ঘ options and
   "অথবা" for `bn` papers. Prompts must ask for natural textbook Bengali with WB textbook terms (e.g. উষ্ণতা, not

@@ -46,7 +46,8 @@ SPLITTABLE_TYPES = {"short", "long"}
 
 
 class QuestionBody(BaseModel):
-    # One question. Text is plain text (no markup); math goes in `math` as Typst math syntax.
+    # One question. Text is plain text (no markup) except inline Typst math between $ signs (matrices);
+    # a displayed formula goes in `math` as Typst math syntax.
 
     number: str = Field(description='Display number, e.g. "1.1", "2", "5(ক)"')
     text: str

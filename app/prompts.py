@@ -39,6 +39,11 @@ Format rules
   It uses Typst math syntax, not LaTeX: fractions (a)/(b), subscripts P_1, superscripts x^2, multiplication
   times, Greek letters alpha beta theta, roots sqrt(x), words in double quotes like "constant".
   Example: (P_1 V_1)/T_1 = (P_2 V_2)/T_2 . Leave it null for most questions.
+- Matrices, determinants and other math that plain Unicode cannot show (a stacked fraction, an integral with
+  limits) go inline between $ signs in "text", "options" and "answer", in the same Typst math syntax:
+  matrix $mat(1, 2; 3, 4)$ (commas between entries, ; between rows), determinant $mat(delim: "|", 2, 3; 4, 5)$,
+  column $mat(x; y)$. Example text: "A = $mat(2, 1; 0, 3)$ হলে A² = ?". Never write a matrix as [1 2; 3 4].
+  Use $ for nothing else.
 - MCQ "options": exactly 4 strings, without (a)/(ক) prefixes. Non-MCQ questions: "options" is null.
 - Numbering: section 1 questions are "1.1", "1.2", ...; section 2 are "2.1", "2.2", ...; section 3 are
   "3.1", ...; in the long-answer section number the questions as whole numbers continuing on ("4", "5", ...).

@@ -11,6 +11,26 @@ const el = (tag, props = {}, ...children) => {
   return node;
 };
 
+// Inline math between $ signs (see app/prompts.py): a matrix or determinant is drawn as a small grid of its
+// entries; any other math is shown as written. An odd number of $ means plain text.
+function rich(s) {
+  const text = String(s ?? "");
+  const bits = text.split("$");
+  if (bits.length % 2 === 0) return [text];
+  return bits.map((b, i) => (i % 2 === 0 ? b : mathNode(b))).filter((b) => b !== "");
+}
+
+function mathNode(src) {
+  const m = src.trim().match(/^mat\((?:\s*delim:\s*"([^"]*)"\s*,)?([\s\S]*)\)$/);
+  const clean = (t) => t.trim().replace(/"/g, "");
+  if (!m) return el("span", { className: "imath", textContent: clean(src) });
+  const rows = m[2].split(";").map((r) => r.split(",").map(clean));
+  const grid = el("span", { className: m[1] === "|" ? "imat det" : "imat" },
+    ...rows.flat().map((c) => el("span", { textContent: c })));
+  grid.style.gridTemplateColumns = `repeat(${Math.max(...rows.map((r) => r.length))}, auto)`;
+  return grid;
+}
+
 const BOARD_NAMES = {
   WBBSE: "পশ্চিমবঙ্গ মধ্যশিক্ষা পর্ষদ",
   WBCHSE: "পশ্চিমবঙ্গ উচ্চ মাধ্যমিক শিক্ষা সংসদ",
@@ -1245,10 +1265,10 @@ function renderPreview(p) {
 }
 
 function questionRow(q, num, OPT, showNumber) {
-  const body = el("div", { textContent: q.text });
+  const body = el("div", {}, ...rich(q.text));
   if (q.math) body.append(el("div", { className: "opts", textContent: q.math }));
   if (q.options) {
-    body.append(el("div", { className: "opts", textContent: q.options.map((x, i) => `(${OPT[i]}) ${x}`).join("   ") }));
+    body.append(el("div", { className: "opts" }, ...q.options.flatMap((x, i) => [i ? "   " : "", `(${OPT[i]})\u00a0`, ...rich(x)])));
   }
   return el("div", { className: "pv-q" },
     el("span", { className: "n", textContent: showNumber ? num(q.number) : "" }),
@@ -1461,25 +1481,25 @@ function bankRow(q, n) {
   pick.setAttribute("aria-label", `প্রশ্ন ${bn(n)} বাছাই`);
 
   const body = el("td", { className: "col-q", lang: q.language },
-    el("p", { className: "bank-text", textContent: q.text }));
+    el("p", { className: "bank-text" }, ...rich(q.text)));
   if (q.math) body.append(el("p", { className: "bank-math", textContent: q.math }));
   if (q.figure) body.append(figureSvg(q.figure, isBn ? bn : String));
   if (q.parts?.length) {
     body.append(el("ol", { className: "bank-parts" }, ...q.parts.map((part, k) => el("li", {},
       el("span", { className: "pa-pl", textContent: `(${OPT[k]})` }),
-      el("span", { textContent: part.text }),
+      el("span", {}, ...rich(part.text)),
       el("span", { className: "bank-part-m", textContent: isBn ? bn(part.marks) : String(part.marks) })))));
   }
   if (q.options) {
     body.append(el("div", { className: "bank-options" },
-      ...q.options.map((o, i) => el("span", { textContent: `(${OPT[i]}) ${o}` }))));
+      ...q.options.map((o, i) => el("span", {}, `(${OPT[i]})\u00a0`, ...rich(o)))));
   }
   const partAnswers = (q.parts || []).filter((part) => part.answer)
     .map((part) => `(${OPT[q.parts.indexOf(part)]}) ${part.answer}`);
   const answer = [q.answer, ...partAnswers].filter(Boolean).join("\n");
   if (answer) {
     body.append(el("details", { className: "bank-answer" },
-      el("summary", { textContent: "উত্তর দেখুন" }), el("p", { textContent: answer })));
+      el("summary", { textContent: "উত্তর দেখুন" }), el("p", {}, ...rich(answer))));
   }
   const cell = (className, label, text) => {
     const td = el("td", { className, textContent: text });
@@ -1771,12 +1791,12 @@ function paperFromResult(p) {
 }
 
 function realQuestion(q, number, num, OPT) {
-  const body = el("div", { className: "pa-body" }, el("p", { className: "pa-text", textContent: q.text }));
+  const body = el("div", { className: "pa-body" }, el("p", { className: "pa-text" }, ...rich(q.text)));
   if (q.math) body.append(el("p", { className: "pa-math", textContent: q.math }));
   if (q.figure) body.append(figureSvg(q.figure, num));
   if (q.options) {
     body.append(el("div", { className: "pa-options" },
-      ...q.options.map((o, i) => el("span", { textContent: `(${OPT[i]}) ${o}` }))));
+      ...q.options.map((o, i) => el("span", {}, `(${OPT[i]})\u00a0`, ...rich(o)))));
   }
   const parts = q.parts || [];
   const main = el("div", { className: "pa-q" },
@@ -1787,7 +1807,7 @@ function realQuestion(q, number, num, OPT) {
   return el("div", { className: "pa-group" }, main, ...parts.map((part, k) => el("div", { className: "pa-q pa-part" },
     el("span", { className: "pa-n" }),
     el("div", { className: "pa-body" }, el("span", { className: "pa-pl", textContent: `(${labels[k]})` }),
-      el("span", { textContent: part.text })),
+      el("span", {}, ...rich(part.text))),
     el("span", { className: "pa-m", textContent: num(part.marks) }))));
 }
 

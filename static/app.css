@@ -1086,3 +1086,15 @@ a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .
 .bank-part-m { color: var(--pencil); font-variant-numeric: tabular-nums; }
 .q-figure-side { float: right; margin: 0 0 .25rem 1rem; }
 .pa-body::after, .col-q::after { content: ""; display: block; clear: both; }
+
+/* Inline matrices / determinants in question text and options (app.js rich()). */
+.imat {
+  display: inline-grid; gap: 0 0.6em; vertical-align: middle; margin: 0.15em 0.2em;
+  padding: 0 0.35em; border-inline: 1.5px solid currentColor; border-radius: 0.3em; text-align: center;
+  line-height: 1.25;
+}
+.imat.det { border-radius: 0; }
+/* An option that is a matrix keeps its (ক) label beside it, centred on the matrix. */
+.pa-options > span:has(.imat), .bank-options > span:has(.imat) { display: inline-flex; align-items: center; }
+/* Matrix options are wider than the grid's quarter columns: let them wrap as they fit. */
+.pa-options:has(.imat), .bank-options:has(.imat) { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }

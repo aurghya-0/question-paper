@@ -35,6 +35,8 @@ Why:
 
 Math: questions may carry an optional `math` string (Typst math syntax). The template renders it with
 `eval(..., mode: "math")`; if compiling fails, the server retries rendering that question as plain text.
+Matrices and determinants go inline in text and options between `$` signs (`$mat(1, 2; 3, 4)$`); only the
+expressions that fail to compile fall back to plain text (`app/mathtext.py`, `render._failing_math`).
 
 ---
 
