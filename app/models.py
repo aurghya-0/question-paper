@@ -163,7 +163,7 @@ class GenerateRequest(BaseModel):
     scope: Literal["topic", "syllabus"] = Field(
         default="topic", description="'topic': questions from `topic` only; 'syllabus': the whole class syllabus"
     )
-    topic: str | None = Field(default=None, max_length=300, description="Required when scope is 'topic'")
+    topic: str | None = Field(default=None, max_length=600, description="Required when scope is 'topic'")
     language: Literal["bn", "en"] | None = Field(
         default=None, description="Defaults to Bengali, or English for English-language subjects"
     )

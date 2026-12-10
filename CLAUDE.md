@@ -44,8 +44,12 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 8. **Board rules are data** in `app/boards.py` (class ranges, subjects, blueprint). WBBSE = 5–10,
    WBCHSE = 11–12; reject mismatches at request validation.
 9. **Two scopes.** `scope="topic"` needs a topic; `scope="syllabus"` covers the whole class syllabus (topic is
-   dropped, header shows "সম্পূর্ণ পাঠ্যক্রম"). There is no syllabus data in the repo: Claude uses its own knowledge
-   of the current WB syllabus, so a teacher should check chapter coverage.
+   dropped, header shows "সম্পূর্ণ পাঠ্যক্রম"). **Chapter lists** are data in `app/syllabus/` (`app/syllabus.py`):
+   Class 11-12 from the Council's subject PDFs (basis "official", each chapter tagged with its semester; Bengali
+   names are our rendering of the English titles except Bengali A and Philosophy); Class 5-10 written by us from the
+   state textbooks (basis "textbook") or as main topics only ("topics"), with no official PDF found. Teachers must
+   check them. The user prompt lists the chapters (only the paper's semester) for coverage and for the exact
+   `chapter` tag; the form's step ৩ offers them as a picker (`GET /api/syllabus`) that fills the topic box.
 10. **Rate limits guard API spend** (`app/ratelimit.py`): per teacher (or per IP when sign-in is off) per hour, a
    daily total (IST), and max concurrent generations; 429 + `Retry-After` with a Bengali message. State is in
    memory, so run **one** uvicorn worker; behind a proxy set `FORWARDED_ALLOW_IPS` so the real client IP is used.

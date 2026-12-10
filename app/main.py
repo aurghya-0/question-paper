@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from app import accounts, auth, backup, bank, boards, db, jobs
+from app import accounts, auth, backup, bank, boards, db, jobs, syllabus
 from app.config import get_settings
 from app.llm import factory
 from app.llm.base import GenerationError
@@ -108,6 +108,17 @@ def meta():
             for c in range(5, 13)
         ]
     }
+
+
+@app.get("/api/syllabus")
+def syllabus_chapters(class_level: int = Query(ge=5, le=12), subject: str = Query(max_length=40),
+                      semester: int | None = None):
+    """Chapter list for the form's picker, in the subject's default paper language."""
+    if subject not in boards.subjects_for_class(class_level):
+        raise HTTPException(422, f"Subject {subject} is not offered for class {class_level}")
+    if semester is not None and semester not in boards.SEMESTERS_FOR_CLASS.get(class_level, ()):
+        raise HTTPException(422, f"Semester {semester} is not valid for class {class_level}")
+    return syllabus.for_form(class_level, subject, boards.default_language(subject), semester)
 
 
 @app.get("/api/blueprint")

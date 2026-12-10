@@ -1,0 +1,1851 @@
+{
+ "board": "WBCHSE",
+ "basis_note": "Units read from the Council's subject syllabus PDFs (wbchse.wb.gov.in/wp-content/uploads/2026/07/<CODE>.pdf, semester system). Bengali unit names are the app's own rendering of the official English titles (except Bengali A and Philosophy, whose PDFs give Bengali); a teacher should check them.",
+ "classes": {
+  "11": {
+   "physics": {
+    "basis": "official",
+    "source": "PHYS.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "ভৌত জগৎ ও পরিমাপ",
+      "en": "Physical World and Measurement"
+     },
+     {
+      "semester": 1,
+      "bn": "সরলরেখা ও সমতলে গতি (গতিবিদ্যা)",
+      "en": "Kinematics: Motion in a Straight Line and in a Plane"
+     },
+     {
+      "semester": 1,
+      "bn": "নিউটনের গতিসূত্র",
+      "en": "Laws of Motion"
+     },
+     {
+      "semester": 1,
+      "bn": "কার্য, শক্তি ও ক্ষমতা",
+      "en": "Work, Energy and Power"
+     },
+     {
+      "semester": 1,
+      "bn": "কণাতন্ত্র ও দৃঢ় বস্তুর গতি",
+      "en": "Motion of System of Particles and Rigid Body"
+     },
+     {
+      "semester": 2,
+      "bn": "মহাকর্ষ",
+      "en": "Gravitation"
+     },
+     {
+      "semester": 2,
+      "bn": "কঠিনের যান্ত্রিক ধর্ম",
+      "en": "Mechanical Properties of Solids"
+     },
+     {
+      "semester": 2,
+      "bn": "প্রবাহীর যান্ত্রিক ধর্ম",
+      "en": "Mechanical Properties of Fluids"
+     },
+     {
+      "semester": 2,
+      "bn": "পদার্থের তাপীয় ধর্ম",
+      "en": "Thermal Properties of Matter"
+     },
+     {
+      "semester": 2,
+      "bn": "তাপগতিবিদ্যা",
+      "en": "Thermodynamics"
+     },
+     {
+      "semester": 2,
+      "bn": "গ্যাসের গতীয় তত্ত্ব",
+      "en": "Kinetic Theory of Gases"
+     },
+     {
+      "semester": 2,
+      "bn": "দোলন",
+      "en": "Oscillation"
+     },
+     {
+      "semester": 2,
+      "bn": "তরঙ্গ",
+      "en": "Waves"
+     }
+    ]
+   },
+   "chemistry": {
+    "basis": "official",
+    "source": "CHEM.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "রসায়নের কয়েকটি মৌলিক ধারণা",
+      "en": "Some Basic Concepts of Chemistry"
+     },
+     {
+      "semester": 1,
+      "bn": "পরমাণুর গঠন",
+      "en": "Structure of Atom"
+     },
+     {
+      "semester": 1,
+      "bn": "মৌলের শ্রেণিবিভাগ ও ধর্মের পর্যাবৃত্ততা",
+      "en": "Classification of Elements and Periodicity in Properties"
+     },
+     {
+      "semester": 1,
+      "bn": "রাসায়নিক বন্ধন ও আণবিক গঠন",
+      "en": "Chemical Bonding and Molecular Structure"
+     },
+     {
+      "semester": 1,
+      "bn": "পদার্থের অবস্থা: কঠিন ও গ্যাস",
+      "en": "States of Matter: Solids and Gases"
+     },
+     {
+      "semester": 1,
+      "bn": "s-ব্লক মৌল (গ্রুপ ১ ও ২)",
+      "en": "s-Block Elements (Groups 1 and 2)"
+     },
+     {
+      "semester": 1,
+      "bn": "p-ব্লক মৌল (গ্রুপ ১৩ ও ১৪)",
+      "en": "p-Block Elements (Groups 13 and 14)"
+     },
+     {
+      "semester": 2,
+      "bn": "তাপগতিবিদ্যা",
+      "en": "Thermodynamics"
+     },
+     {
+      "semester": 2,
+      "bn": "সাম্যাবস্থা",
+      "en": "Equilibrium"
+     },
+     {
+      "semester": 2,
+      "bn": "জারণ-বিজারণ বিক্রিয়া",
+      "en": "Redox Reactions"
+     },
+     {
+      "semester": 2,
+      "bn": "জৈব রসায়ন: কয়েকটি মৌলিক নীতি",
+      "en": "Organic Chemistry: Some Basic Principles"
+     },
+     {
+      "semester": 2,
+      "bn": "হাইড্রোকার্বন",
+      "en": "Hydrocarbons"
+     },
+     {
+      "semester": 2,
+      "bn": "পরিবেশ রসায়ন",
+      "en": "Environmental Chemistry"
+     }
+    ]
+   },
+   "mathematics": {
+    "basis": "official",
+    "source": "MATH.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "সেট",
+      "en": "Sets"
+     },
+     {
+      "semester": 1,
+      "bn": "সম্বন্ধ ও অপেক্ষক",
+      "en": "Relations and Functions"
+     },
+     {
+      "semester": 1,
+      "bn": "ত্রিকোণমিতিক অপেক্ষক",
+      "en": "Trigonometric Functions"
+     },
+     {
+      "semester": 1,
+      "bn": "জটিল সংখ্যা ও দ্বিঘাত সমীকরণ",
+      "en": "Complex Numbers and Quadratic Equations"
+     },
+     {
+      "semester": 1,
+      "bn": "রৈখিক অসমীকরণ",
+      "en": "Linear Inequalities"
+     },
+     {
+      "semester": 1,
+      "bn": "বিন্যাস ও সমবায়",
+      "en": "Permutations and Combinations"
+     },
+     {
+      "semester": 1,
+      "bn": "সীমা ও অবকলজ",
+      "en": "Limits and Derivatives"
+     },
+     {
+      "semester": 2,
+      "bn": "গাণিতিক আরোহ তত্ত্ব",
+      "en": "Principle of Mathematical Induction"
+     },
+     {
+      "semester": 2,
+      "bn": "দ্বিপদ উপপাদ্য",
+      "en": "Binomial Theorem"
+     },
+     {
+      "semester": 2,
+      "bn": "অনুক্রম ও শ্রেণি",
+      "en": "Sequence and Series"
+     },
+     {
+      "semester": 2,
+      "bn": "সরলরেখা",
+      "en": "Straight Lines"
+     },
+     {
+      "semester": 2,
+      "bn": "কনিক",
+      "en": "Conic Sections"
+     },
+     {
+      "semester": 2,
+      "bn": "রাশিবিজ্ঞান: বিস্তৃতির পরিমাপ",
+      "en": "Statistics: Measures of Dispersion"
+     },
+     {
+      "semester": 2,
+      "bn": "সম্ভাবনা",
+      "en": "Probability"
+     }
+    ]
+   },
+   "biology": {
+    "basis": "official",
+    "source": "BIOS.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "জীবজগৎ",
+      "en": "The Living World"
+     },
+     {
+      "semester": 1,
+      "bn": "জীবের শ্রেণিবিন্যাস",
+      "en": "Biological Classification"
+     },
+     {
+      "semester": 1,
+      "bn": "উদ্ভিদজগৎ",
+      "en": "Plant Kingdom"
+     },
+     {
+      "semester": 1,
+      "bn": "প্রাণীজগৎ",
+      "en": "Animal Kingdom"
+     },
+     {
+      "semester": 1,
+      "bn": "সপুষ্পক উদ্ভিদের অঙ্গসংস্থান",
+      "en": "Morphology of Flowering Plants"
+     },
+     {
+      "semester": 1,
+      "bn": "সপুষ্পক উদ্ভিদের শারীরস্থান",
+      "en": "Anatomy of Flowering Plants"
+     },
+     {
+      "semester": 1,
+      "bn": "প্রাণীদেহের গঠনগত সংগঠন",
+      "en": "Structural Organisation in Animals"
+     },
+     {
+      "semester": 1,
+      "bn": "কোশ: জীবনের একক",
+      "en": "Cell: The Unit of Life"
+     },
+     {
+      "semester": 1,
+      "bn": "জৈব অণু",
+      "en": "Biomolecules"
+     },
+     {
+      "semester": 1,
+      "bn": "কোশচক্র ও কোশবিভাজন",
+      "en": "Cell Cycle and Cell Division"
+     },
+     {
+      "semester": 2,
+      "bn": "উন্নত উদ্ভিদের সালোকসংশ্লেষ",
+      "en": "Photosynthesis in Higher Plants"
+     },
+     {
+      "semester": 2,
+      "bn": "উদ্ভিদের শ্বসন",
+      "en": "Respiration in Plants"
+     },
+     {
+      "semester": 2,
+      "bn": "উদ্ভিদের বৃদ্ধি ও বিকাশ",
+      "en": "Plant Growth and Development"
+     },
+     {
+      "semester": 2,
+      "bn": "পরিপাক ও শোষণ",
+      "en": "Digestion and Absorption"
+     },
+     {
+      "semester": 2,
+      "bn": "শ্বাসকার্য ও গ্যাসীয় বিনিময়",
+      "en": "Breathing and Exchange of Gases"
+     },
+     {
+      "semester": 2,
+      "bn": "দেহতরল ও সংবহন",
+      "en": "Body Fluids and Circulation"
+     },
+     {
+      "semester": 2,
+      "bn": "রেচন পদার্থ ও তার নিষ্কাশন",
+      "en": "Excretory Products and their Elimination"
+     },
+     {
+      "semester": 2,
+      "bn": "চলন ও গমন",
+      "en": "Locomotion and Movement"
+     },
+     {
+      "semester": 2,
+      "bn": "স্নায়ুনিয়ন্ত্রণ ও সমন্বয়",
+      "en": "Neural Control and Coordination"
+     },
+     {
+      "semester": 2,
+      "bn": "রাসায়নিক সমন্বয় ও সংহতি",
+      "en": "Chemical Coordination and Integration"
+     }
+    ]
+   },
+   "history": {
+    "basis": "official",
+    "source": "HIST.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "ইতিহাসের ধারণা: অতীতকে জানা ও বোঝা",
+      "en": "Learning History, Understanding History"
+     },
+     {
+      "semester": 1,
+      "bn": "তিন মহাদেশ জুড়ে সাম্রাজ্য (খ্রিস্টপূর্ব ১০০ – ১৩০০ খ্রিস্টাব্দ)",
+      "en": "Empires Across the Three Continents (100 BCE – 1300 CE)"
+     },
+     {
+      "semester": 1,
+      "bn": "শাসনব্যবস্থার ধারণা: তুলনামূলক আলোচনা",
+      "en": "Concept of Governance: Comparative Studies"
+     },
+     {
+      "semester": 2,
+      "bn": "রাষ্ট্রের প্রকৃতি ও শাসনযন্ত্র",
+      "en": "Nature of State and its Apparatus"
+     },
+     {
+      "semester": 2,
+      "bn": "সংস্কৃতির পরিবর্তনশীল ধারা (ক্রুসেড, রেনেসাঁস, ধর্মসংস্কার)",
+      "en": "Changing Cultural Traditions"
+     },
+     {
+      "semester": 2,
+      "bn": "দিগন্তের বিস্তার: আধুনিক বিজ্ঞান, ভৌগোলিক আবিষ্কার ও মুদ্রণবিপ্লব",
+      "en": "Expanding Horizons"
+     }
+    ]
+   },
+   "geography": {
+    "basis": "official",
+    "source": "GEGR.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "ভূগোলের ধারণা, পৃথিবীর উৎপত্তি ও অভ্যন্তরভাগ",
+      "en": "Geography as a Discipline; Origin and Interior of the Earth"
+     },
+     {
+      "semester": 1,
+      "bn": "ভূমিরূপ গঠনকারী প্রক্রিয়া",
+      "en": "Geomorphic Processes"
+     },
+     {
+      "semester": 1,
+      "bn": "আবহাওয়া ও জলবায়ু",
+      "en": "Weather and Climate"
+     },
+     {
+      "semester": 1,
+      "bn": "মানবীয় ভূগোল",
+      "en": "Human Geography"
+     },
+     {
+      "semester": 1,
+      "bn": "অর্থনৈতিক ভূগোল: প্রাথমিক কার্যাবলি",
+      "en": "Economic Geography: Primary Activities"
+     },
+     {
+      "semester": 1,
+      "bn": "দেশ হিসেবে ভারত",
+      "en": "India as a Country"
+     },
+     {
+      "semester": 1,
+      "bn": "ভারতের ভূপ্রকৃতি",
+      "en": "India: Physiography"
+     },
+     {
+      "semester": 1,
+      "bn": "ভারতের নদনদী",
+      "en": "India: Drainage Systems"
+     },
+     {
+      "semester": 2,
+      "bn": "সমস্থিতি",
+      "en": "Concept of Isostasy"
+     },
+     {
+      "semester": 2,
+      "bn": "ভাঁজ ও চ্যুতি",
+      "en": "Folds and Faults"
+     },
+     {
+      "semester": 2,
+      "bn": "উষ্ণতা ও বায়ুচাপ",
+      "en": "Temperature and Air Pressure"
+     },
+     {
+      "semester": 2,
+      "bn": "বারিমণ্ডল: জলচক্র",
+      "en": "Hydrosphere: the Hydrological Cycle"
+     },
+     {
+      "semester": 2,
+      "bn": "দ্বিতীয় স্তরের কার্যাবলি: শিল্প",
+      "en": "Secondary Activities: Industry"
+     },
+     {
+      "semester": 2,
+      "bn": "তৃতীয় ও চতুর্থ স্তরের কার্যাবলি",
+      "en": "Tertiary and Quaternary Activities"
+     },
+     {
+      "semester": 2,
+      "bn": "ভারতের জলবায়ু",
+      "en": "Indian Climate"
+     },
+     {
+      "semester": 2,
+      "bn": "ভারতের স্বাভাবিক উদ্ভিদ ও মৃত্তিকা",
+      "en": "Natural Vegetation and Soils of India"
+     },
+     {
+      "semester": 2,
+      "bn": "ভারতের প্রাকৃতিক দুর্যোগ ও বিপর্যয়",
+      "en": "Natural Hazards and Disasters of India"
+     },
+     {
+      "semester": 2,
+      "bn": "মানচিত্র, স্কেল ও অভিক্ষেপ (ব্যবহারিক)",
+      "en": "Maps, Scales and Projections (Practical)"
+     }
+    ]
+   },
+   "political_science": {
+    "basis": "official",
+    "source": "POLS.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "রাষ্ট্রবিজ্ঞানের প্রকৃতি ও পরিধি",
+      "en": "Nature and Scope of Political Science"
+     },
+     {
+      "semester": 1,
+      "bn": "রাষ্ট্র: সংজ্ঞা ও বৈশিষ্ট্য",
+      "en": "State: Definition and Characteristics"
+     },
+     {
+      "semester": 1,
+      "bn": "নাগরিকতা",
+      "en": "Citizenship"
+     },
+     {
+      "semester": 1,
+      "bn": "সংবিধানের ধারণা: সংজ্ঞা ও শ্রেণিবিভাগ",
+      "en": "Understanding Constitutions: Definition and Types"
+     },
+     {
+      "semester": 1,
+      "bn": "ভারতের সংবিধান রচনা ও তার দর্শন",
+      "en": "Making and Philosophy of the Constitution"
+     },
+     {
+      "semester": 1,
+      "bn": "ভারতের সংবিধানের বৈশিষ্ট্য",
+      "en": "Salient Features of the Constitution of India"
+     },
+     {
+      "semester": 2,
+      "bn": "রাষ্ট্রতত্ত্বের মূল ধারণা: আইন, স্বাধীনতা, সাম্য",
+      "en": "Key Concepts of Political Theory"
+     },
+     {
+      "semester": 2,
+      "bn": "জাতি ও জাতীয়তাবাদ",
+      "en": "Nation and Nationalism"
+     },
+     {
+      "semester": 2,
+      "bn": "সরকারের প্রকারভেদ",
+      "en": "Types of Government"
+     },
+     {
+      "semester": 2,
+      "bn": "সমকালীন ভারতীয় রাষ্ট্রচিন্তা",
+      "en": "Contemporary Indian Political Thought"
+     },
+     {
+      "semester": 2,
+      "bn": "মৌলিক অধিকার ও কর্তব্য",
+      "en": "Fundamental Rights and Duties"
+     },
+     {
+      "semester": 2,
+      "bn": "রাষ্ট্রপরিচালনার নির্দেশমূলক নীতি",
+      "en": "Directive Principles of State Policy"
+     }
+    ]
+   },
+   "economics": {
+    "basis": "official",
+    "source": "ECON.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "ব্যষ্টিগত অর্থনীতির ভূমিকা",
+      "en": "Introduction to Microeconomics"
+     },
+     {
+      "semester": 1,
+      "bn": "ভোক্তার আচরণ",
+      "en": "Consumer Behaviour"
+     },
+     {
+      "semester": 1,
+      "bn": "উৎপাদকের আচরণ",
+      "en": "Producer Behaviour"
+     },
+     {
+      "semester": 1,
+      "bn": "তথ্যের পরিচিতি",
+      "en": "Introduction to Data"
+     },
+     {
+      "semester": 1,
+      "bn": "তথ্যের বিন্যাস ও উপস্থাপন",
+      "en": "Organisation and Representation of Data"
+     },
+     {
+      "semester": 1,
+      "bn": "কেন্দ্রীয় প্রবণতার পরিমাপ",
+      "en": "Measures of Central Tendency"
+     },
+     {
+      "semester": 2,
+      "bn": "বাজারের গঠনের ধারণা",
+      "en": "Concepts of Market Structure"
+     },
+     {
+      "semester": 2,
+      "bn": "আন্তর্জাতিক বাণিজ্যের মূল কথা",
+      "en": "Basics of International Trade"
+     },
+     {
+      "semester": 2,
+      "bn": "সহগতি (সংশ্লেষ)",
+      "en": "Correlation"
+     },
+     {
+      "semester": 2,
+      "bn": "সূচকসংখ্যা",
+      "en": "Index Numbers"
+     },
+     {
+      "semester": 2,
+      "bn": "বিস্তৃতির পরিমাপ",
+      "en": "Measures of Dispersion"
+     }
+    ]
+   },
+   "philosophy": {
+    "basis": "official",
+    "source": "PHIL.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "ভারতীয় দর্শনের ভূমিকা: দর্শন শব্দের অর্থ ও সম্প্রদায়",
+      "en": "Introduction to Indian Philosophy"
+     },
+     {
+      "semester": 1,
+      "bn": "জ্ঞানলাভের ছয়টি পদ্ধতি: প্রমাণ",
+      "en": "Six Ways of Knowing: Pramana"
+     },
+     {
+      "semester": 1,
+      "bn": "ন্যায়মতে প্রত্যক্ষ",
+      "en": "Nyaya Theory of Perception"
+     },
+     {
+      "semester": 1,
+      "bn": "ন্যায়মতে অনুমান",
+      "en": "Nyaya Theory of Inference"
+     },
+     {
+      "semester": 1,
+      "bn": "দর্শনের স্বরূপ ও শাখাসমূহ",
+      "en": "Nature and Branches of Philosophy"
+     },
+     {
+      "semester": 1,
+      "bn": "জ্ঞানের উৎস: অভিজ্ঞতাবাদ ও বুদ্ধিবাদ",
+      "en": "Sources of Knowledge: Empiricism and Rationalism"
+     },
+     {
+      "semester": 2,
+      "bn": "যুক্তিবিজ্ঞানের প্রকৃতি; পদ, বাক্য ও বচন",
+      "en": "Nature of Logic; Terms, Sentences and Propositions"
+     },
+     {
+      "semester": 2,
+      "bn": "বচনের বিরোধিতা ও অমাধ্যম অনুমান",
+      "en": "Opposition of Propositions and Immediate Inference"
+     },
+     {
+      "semester": 2,
+      "bn": "নিরপেক্ষ ন্যায়",
+      "en": "Categorical Syllogism"
+     },
+     {
+      "semester": 2,
+      "bn": "যৌগিক যুক্তি: প্রাকল্পিক ও বৈকল্পিক",
+      "en": "Compound Arguments: Hypothetical and Disjunctive"
+     },
+     {
+      "semester": 2,
+      "bn": "ভারতীয় নীতিবিদ্যা",
+      "en": "Indian Ethics"
+     },
+     {
+      "semester": 2,
+      "bn": "পাশ্চাত্য নীতিবিদ্যা",
+      "en": "Western Ethics"
+     }
+    ]
+   },
+   "education": {
+    "basis": "official",
+    "source": "EDCN.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "শিক্ষার অর্থ, ধারণা ও লক্ষ্য",
+      "en": "Meaning, Concept and Aims of Education"
+     },
+     {
+      "semester": 1,
+      "bn": "শিক্ষার রূপ ও মাধ্যম",
+      "en": "Forms and Agencies of Education"
+     },
+     {
+      "semester": 1,
+      "bn": "শিক্ষা ও দর্শন",
+      "en": "Education and Philosophy"
+     },
+     {
+      "semester": 1,
+      "bn": "শিক্ষা ও সমাজ",
+      "en": "Education and Society"
+     },
+     {
+      "semester": 2,
+      "bn": "শিক্ষা ও মনোবিদ্যা",
+      "en": "Education and Psychology"
+     },
+     {
+      "semester": 2,
+      "bn": "বৃদ্ধি ও বিকাশ",
+      "en": "Growth and Development"
+     },
+     {
+      "semester": 2,
+      "bn": "প্রাচীন, মধ্য ও প্রাক্-স্বাধীন যুগের ভারতীয় শিক্ষা",
+      "en": "Ancient, Medieval and Pre-Independence Indian Education"
+     },
+     {
+      "semester": 2,
+      "bn": "ভারতের শিক্ষাবিকাশে সমাজসংস্কারকদের অবদান",
+      "en": "Contribution of Indian Social Reformers to Education"
+     }
+    ]
+   },
+   "computer_science": {
+    "basis": "official",
+    "source": "COMS.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "কম্পিউটার ব্যবস্থা ও সংগঠন",
+      "en": "Computer System and Organisation"
+     },
+     {
+      "semester": 1,
+      "bn": "সংখ্যা পদ্ধতি ও বুলীয় বীজগণিত",
+      "en": "Number System and Boolean Algebra"
+     },
+     {
+      "semester": 1,
+      "bn": "প্রোগ্রামিং-এর মূল কথা ও অ্যালগোরিদম",
+      "en": "Programming Fundamentals and Algorithms"
+     },
+     {
+      "semester": 1,
+      "bn": "C প্রোগ্রামিং",
+      "en": "Introduction to C"
+     },
+     {
+      "semester": 2,
+      "bn": "ডেটা স্ট্রাকচার",
+      "en": "Data Structure"
+     },
+     {
+      "semester": 2,
+      "bn": "কম্পিউটার নেটওয়ার্ক",
+      "en": "Computer Networks"
+     },
+     {
+      "semester": 2,
+      "bn": "প্রযুক্তির নৈতিকতা ও সাইবার নিরাপত্তা",
+      "en": "Ethics and Cyber Safety"
+     }
+    ]
+   },
+   "bengali": {
+    "basis": "official",
+    "source": "BNGA.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "পুঁইমাচা – বিভূতিভূষণ বন্দ্যোপাধ্যায়",
+      "en": "পুঁইমাচা – বিভূতিভূষণ বন্দ্যোপাধ্যায়"
+     },
+     {
+      "semester": 1,
+      "bn": "বিড়াল – বঙ্কিমচন্দ্র চট্টোপাধ্যায়",
+      "en": "বিড়াল – বঙ্কিমচন্দ্র চট্টোপাধ্যায়"
+     },
+     {
+      "semester": 1,
+      "bn": "ঈশ্বরচন্দ্র বিদ্যাসাগর – মাইকেল মধুসূদন দত্ত",
+      "en": "ঈশ্বরচন্দ্র বিদ্যাসাগর – মাইকেল মধুসূদন দত্ত"
+     },
+     {
+      "semester": 1,
+      "bn": "সাম্যবাদী – কাজী নজরুল ইসলাম",
+      "en": "সাম্যবাদী – কাজী নজরুল ইসলাম"
+     },
+     {
+      "semester": 1,
+      "bn": "বিশাল ডানাওয়ালা এক থুথুরে বুড়ো – গাব্রিয়েল গার্সিয়া মার্কেজ",
+      "en": "বিশাল ডানাওয়ালা এক থুথুরে বুড়ো – গাব্রিয়েল গার্সিয়া মার্কেজ"
+     },
+     {
+      "semester": 1,
+      "bn": "চারণ কবি – ভারভারা রাও",
+      "en": "চারণ কবি – ভারভারা রাও"
+     },
+     {
+      "semester": 1,
+      "bn": "ভাষা: বিশ্বের ভাষা ও ভাষাপরিবার, বাংলা ভাষার উদ্ভব ও বৈচিত্র্য",
+      "en": "ভাষা: বিশ্বের ভাষা ও ভাষাপরিবার, বাংলা ভাষার উদ্ভব ও বৈচিত্র্য"
+     },
+     {
+      "semester": 1,
+      "bn": "বাংলা শিল্প-সাহিত্য ও সংস্কৃতির ইতিহাস: প্রাচীন ও মধ্যযুগ",
+      "en": "বাংলা শিল্প-সাহিত্য ও সংস্কৃতির ইতিহাস: প্রাচীন ও মধ্যযুগ"
+     },
+     {
+      "semester": 2,
+      "bn": "ছুটি – রবীন্দ্রনাথ ঠাকুর",
+      "en": "ছুটি – রবীন্দ্রনাথ ঠাকুর"
+     },
+     {
+      "semester": 2,
+      "bn": "তেলেনাপোতা আবিষ্কার – প্রেমেন্দ্র মিত্র",
+      "en": "তেলেনাপোতা আবিষ্কার – প্রেমেন্দ্র মিত্র"
+     },
+     {
+      "semester": 2,
+      "bn": "ভাব সম্মিলন – বিদ্যাপতি",
+      "en": "ভাব সম্মিলন – বিদ্যাপতি"
+     },
+     {
+      "semester": 2,
+      "bn": "লালনশাহ ফকিরের গান – লালনশাহ",
+      "en": "লালনশাহ ফকিরের গান – লালনশাহ"
+     },
+     {
+      "semester": 2,
+      "bn": "নুন – জয় গোস্বামী",
+      "en": "নুন – জয় গোস্বামী"
+     },
+     {
+      "semester": 2,
+      "bn": "আগুন – বিজন ভট্টাচার্য",
+      "en": "আগুন – বিজন ভট্টাচার্য"
+     },
+     {
+      "semester": 2,
+      "bn": "পঞ্চতন্ত্র – সৈয়দ মুজতবা আলি",
+      "en": "পঞ্চতন্ত্র – সৈয়দ মুজতবা আলি"
+     },
+     {
+      "semester": 2,
+      "bn": "বাংলা শিল্প-সাহিত্য ও সংস্কৃতির ইতিহাস: আধুনিক যুগ",
+      "en": "বাংলা শিল্প-সাহিত্য ও সংস্কৃতির ইতিহাস: আধুনিক যুগ"
+     },
+     {
+      "semester": 2,
+      "bn": "প্রবন্ধ রচনা",
+      "en": "প্রবন্ধ রচনা"
+     }
+    ]
+   },
+   "english": {
+    "basis": "official",
+    "source": "ENGB.pdf",
+    "chapters": [
+     {
+      "semester": 1,
+      "bn": "An Astrologer's Day – R. K. Narayan",
+      "en": "An Astrologer's Day – R. K. Narayan"
+     },
+     {
+      "semester": 1,
+      "bn": "The Swami and Mother-Worship – Sister Nivedita",
+      "en": "The Swami and Mother-Worship – Sister Nivedita"
+     },
+     {
+      "semester": 1,
+      "bn": "Amarnath – Sister Nivedita",
+      "en": "Amarnath – Sister Nivedita"
+     },
+     {
+      "semester": 1,
+      "bn": "The Model Millionaire – Oscar Wilde",
+      "en": "The Model Millionaire – Oscar Wilde"
+     },
+     {
+      "semester": 1,
+      "bn": "Composed Upon Westminster Bridge – William Wordsworth",
+      "en": "Composed Upon Westminster Bridge – William Wordsworth"
+     },
+     {
+      "semester": 1,
+      "bn": "The Bangle Sellers – Sarojini Naidu",
+      "en": "The Bangle Sellers – Sarojini Naidu"
+     },
+     {
+      "semester": 1,
+      "bn": "The Second Coming – W. B. Yeats",
+      "en": "The Second Coming – W. B. Yeats"
+     },
+     {
+      "semester": 1,
+      "bn": "Macbeth (Rapid Reader)",
+      "en": "Macbeth (Rapid Reader)"
+     },
+     {
+      "semester": 1,
+      "bn": "Othello (Rapid Reader)",
+      "en": "Othello (Rapid Reader)"
+     },
+     {
+      "semester": 1,
+      "bn": "As You Like It (Rapid Reader)",
+      "en": "As You Like It (Rapid Reader)"
+     },
+     {
+      "semester": 1,
+      "bn": "The Story of an Hour – Kate Chopin",
+      "en": "The Story of an Hour – Kate Chopin"
+     },
+     {
+      "semester": 1,
+      "bn": "The Open Window – Saki",
+      "en": "The Open Window – Saki"
+     },
+     {
+      "semester": 1,
+      "bn": "Textual Grammar",
+      "en": "Textual Grammar"
+     },
+     {
+      "semester": 1,
+      "bn": "Reading Comprehension (Unseen)",
+      "en": "Reading Comprehension (Unseen)"
+     },
+     {
+      "semester": 2,
+      "bn": "The Garden Party – Katherine Mansfield",
+      "en": "The Garden Party – Katherine Mansfield"
+     },
+     {
+      "semester": 2,
+      "bn": "Alias Jimmy Valentine – O. Henry",
+      "en": "Alias Jimmy Valentine – O. Henry"
+     },
+     {
+      "semester": 2,
+      "bn": "Of Studies – Francis Bacon",
+      "en": "Of Studies – Francis Bacon"
+     },
+     {
+      "semester": 2,
+      "bn": "Nobel Lecture – Mother Teresa",
+      "en": "Nobel Lecture – Mother Teresa"
+     },
+     {
+      "semester": 2,
+      "bn": "The Fly – Katherine Mansfield",
+      "en": "The Fly – Katherine Mansfield"
+     },
+     {
+      "semester": 2,
+      "bn": "My Last Duchess – Robert Browning",
+      "en": "My Last Duchess – Robert Browning"
+     },
+     {
+      "semester": 2,
+      "bn": "And Still I Rise – Maya Angelou",
+      "en": "And Still I Rise – Maya Angelou"
+     },
+     {
+      "semester": 2,
+      "bn": "The Ghost Brahman – Lal Behari Dey",
+      "en": "The Ghost Brahman – Lal Behari Dey"
+     },
+     {
+      "semester": 2,
+      "bn": "A Ghostly Wife – Lal Behari Dey",
+      "en": "A Ghostly Wife – Lal Behari Dey"
+     },
+     {
+      "semester": 2,
+      "bn": "The Man Who Wished to be Perfect – Lal Behari Dey",
+      "en": "The Man Who Wished to be Perfect – Lal Behari Dey"
+     },
+     {
+      "semester": 2,
+      "bn": "At School (1) – Netaji Subhas Chandra Bose",
+      "en": "At School (1) – Netaji Subhas Chandra Bose"
+     },
+     {
+      "semester": 2,
+      "bn": "The Parrot's Tale – Rabindranath Tagore",
+      "en": "The Parrot's Tale – Rabindranath Tagore"
+     },
+     {
+      "semester": 2,
+      "bn": "Grammar",
+      "en": "Grammar"
+     },
+     {
+      "semester": 2,
+      "bn": "Writing: Paragraph, Formal Letter, Event Report",
+      "en": "Writing: Paragraph, Formal Letter, Event Report"
+     }
+    ]
+   }
+  },
+  "12": {
+   "physics": {
+    "basis": "official",
+    "source": "PHYS.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "তড়িৎ আধান ও তড়িৎক্ষেত্র",
+      "en": "Electric Charges and Fields"
+     },
+     {
+      "semester": 3,
+      "bn": "স্থির তড়িৎবিভব ও ধারকত্ব",
+      "en": "Electrostatic Potential and Capacitance"
+     },
+     {
+      "semester": 3,
+      "bn": "চলতড়িৎ",
+      "en": "Current Electricity"
+     },
+     {
+      "semester": 3,
+      "bn": "গতিশীল আধান ও চৌম্বকক্ষেত্র",
+      "en": "Moving Charges and Magnetic Field"
+     },
+     {
+      "semester": 3,
+      "bn": "চুম্বকত্ব ও পদার্থ",
+      "en": "Magnetism and Matter"
+     },
+     {
+      "semester": 3,
+      "bn": "তড়িৎচুম্বকীয় আবেশ",
+      "en": "Electromagnetic Induction"
+     },
+     {
+      "semester": 3,
+      "bn": "পরিবর্তী প্রবাহ",
+      "en": "Alternating Current"
+     },
+     {
+      "semester": 3,
+      "bn": "তড়িৎচুম্বকীয় তরঙ্গ",
+      "en": "Electromagnetic Waves"
+     },
+     {
+      "semester": 4,
+      "bn": "রশ্মি আলোকবিজ্ঞান ও আলোকযন্ত্র",
+      "en": "Ray Optics and Optical Instruments"
+     },
+     {
+      "semester": 4,
+      "bn": "তরঙ্গ আলোকবিজ্ঞান",
+      "en": "Wave Optics"
+     },
+     {
+      "semester": 4,
+      "bn": "বিকিরণ ও পদার্থের দ্বৈত প্রকৃতি",
+      "en": "Dual Nature of Radiation and Matter"
+     },
+     {
+      "semester": 4,
+      "bn": "পরমাণু",
+      "en": "Atoms"
+     },
+     {
+      "semester": 4,
+      "bn": "নিউক্লিয়াস",
+      "en": "Nuclei"
+     },
+     {
+      "semester": 4,
+      "bn": "ইলেকট্রনীয় যন্ত্রাদি",
+      "en": "Electronic Devices"
+     },
+     {
+      "semester": 4,
+      "bn": "যোগাযোগ ব্যবস্থা",
+      "en": "Communication System"
+     }
+    ]
+   },
+   "chemistry": {
+    "basis": "official",
+    "source": "CHEM.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "তরল অবস্থা ও দ্রবণ",
+      "en": "Liquid State (Solutions and Colloids)"
+     },
+     {
+      "semester": 3,
+      "bn": "p-ব্লক মৌল (গ্রুপ ১৫, ১৬, ১৭ ও ১৮)",
+      "en": "p-Block Elements (Groups 15, 16, 17 and 18)"
+     },
+     {
+      "semester": 3,
+      "bn": "হ্যালোঅ্যালকেন ও হ্যালোঅ্যারিন",
+      "en": "Haloalkanes and Haloarenes"
+     },
+     {
+      "semester": 3,
+      "bn": "অ্যালকোহল, ফেনল ও ইথার",
+      "en": "Alcohols, Phenols and Ethers"
+     },
+     {
+      "semester": 3,
+      "bn": "জৈব অণু",
+      "en": "Biomolecules"
+     },
+     {
+      "semester": 3,
+      "bn": "পলিমার",
+      "en": "Polymers"
+     },
+     {
+      "semester": 4,
+      "bn": "তড়িৎরসায়ন",
+      "en": "Electrochemistry"
+     },
+     {
+      "semester": 4,
+      "bn": "রাসায়নিক গতিবিদ্যা",
+      "en": "Chemical Kinetics"
+     },
+     {
+      "semester": 4,
+      "bn": "d- ও f-ব্লক মৌল",
+      "en": "d- and f-Block Elements"
+     },
+     {
+      "semester": 4,
+      "bn": "অবস্থান্তর যৌগ (কো-অর্ডিনেশন যৌগ)",
+      "en": "Coordination Compounds"
+     },
+     {
+      "semester": 4,
+      "bn": "অ্যালডিহাইড, কিটোন ও কার্বক্সিলিক অ্যাসিড",
+      "en": "Aldehydes, Ketones and Carboxylic Acids"
+     },
+     {
+      "semester": 4,
+      "bn": "নাইট্রোজেনযুক্ত জৈব যৌগ",
+      "en": "Organic Compounds Containing Nitrogen"
+     }
+    ]
+   },
+   "mathematics": {
+    "basis": "official",
+    "source": "MATH.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "সম্বন্ধ ও অপেক্ষক",
+      "en": "Relations and Functions"
+     },
+     {
+      "semester": 3,
+      "bn": "বিপরীত ত্রিকোণমিতিক অপেক্ষক",
+      "en": "Inverse Trigonometric Functions"
+     },
+     {
+      "semester": 3,
+      "bn": "ম্যাট্রিক্স",
+      "en": "Matrices"
+     },
+     {
+      "semester": 3,
+      "bn": "নির্ণায়ক",
+      "en": "Determinants"
+     },
+     {
+      "semester": 3,
+      "bn": "সন্ততা ও অবকলনযোগ্যতা",
+      "en": "Continuity and Differentiability"
+     },
+     {
+      "semester": 3,
+      "bn": "অবকলজের প্রয়োগ",
+      "en": "Application of Derivatives"
+     },
+     {
+      "semester": 3,
+      "bn": "সম্ভাবনা",
+      "en": "Probability"
+     },
+     {
+      "semester": 4,
+      "bn": "ভেক্টর",
+      "en": "Vectors"
+     },
+     {
+      "semester": 4,
+      "bn": "ত্রিমাত্রিক জ্যামিতি",
+      "en": "Three-Dimensional Geometry"
+     },
+     {
+      "semester": 4,
+      "bn": "সমাকলন",
+      "en": "Integrals"
+     },
+     {
+      "semester": 4,
+      "bn": "সমাকলনের প্রয়োগ",
+      "en": "Applications of the Integrals"
+     },
+     {
+      "semester": 4,
+      "bn": "অবকল সমীকরণ",
+      "en": "Differential Equations"
+     },
+     {
+      "semester": 4,
+      "bn": "রৈখিক প্রোগ্রামিং",
+      "en": "Linear Programming"
+     }
+    ]
+   },
+   "biology": {
+    "basis": "official",
+    "source": "BIOS.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "সপুষ্পক উদ্ভিদের যৌন জনন",
+      "en": "Sexual Reproduction in Flowering Plants"
+     },
+     {
+      "semester": 3,
+      "bn": "মানব জনন",
+      "en": "Human Reproduction"
+     },
+     {
+      "semester": 3,
+      "bn": "জনন স্বাস্থ্য",
+      "en": "Reproductive Health"
+     },
+     {
+      "semester": 3,
+      "bn": "বংশগতি ও প্রকরণের নীতি",
+      "en": "Principles of Inheritance and Variation"
+     },
+     {
+      "semester": 3,
+      "bn": "বংশগতির আণবিক ভিত্তি",
+      "en": "Molecular Basis of Inheritance"
+     },
+     {
+      "semester": 3,
+      "bn": "অভিব্যক্তি",
+      "en": "Evolution"
+     },
+     {
+      "semester": 4,
+      "bn": "মানব স্বাস্থ্য ও রোগ",
+      "en": "Human Health and Diseases"
+     },
+     {
+      "semester": 4,
+      "bn": "খাদ্য উৎপাদনের উন্নতি",
+      "en": "Improvement in Food Production"
+     },
+     {
+      "semester": 4,
+      "bn": "মানবকল্যাণে জীবাণু",
+      "en": "Microbes in Human Welfare"
+     },
+     {
+      "semester": 4,
+      "bn": "জৈবপ্রযুক্তি ও তার প্রয়োগ",
+      "en": "Biotechnology and its Applications"
+     },
+     {
+      "semester": 4,
+      "bn": "জীব ও জনসংখ্যা",
+      "en": "Organisms and Populations"
+     },
+     {
+      "semester": 4,
+      "bn": "বাস্তুতন্ত্র",
+      "en": "Ecosystem"
+     },
+     {
+      "semester": 4,
+      "bn": "জীববৈচিত্র্য ও তার সংরক্ষণ",
+      "en": "Biodiversity and its Conservation"
+     },
+     {
+      "semester": 4,
+      "bn": "পরিবেশগত সমস্যা",
+      "en": "Environmental Issues"
+     }
+    ]
+   },
+   "history": {
+    "basis": "official",
+    "source": "HIST.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "পর্যটকদের চোখে ভারতের সমাজ ও রাজনীতি",
+      "en": "Through the Eyes of the Travellers"
+     },
+     {
+      "semester": 3,
+      "bn": "ভক্তি ও সুফি আন্দোলন",
+      "en": "Bhakti and Sufi Movements"
+     },
+     {
+      "semester": 3,
+      "bn": "বিজয়নগর, বাহমনি ও বাংলার সুলতানি",
+      "en": "Vijayanagar, Bahmani and Bengal Sultanate"
+     },
+     {
+      "semester": 3,
+      "bn": "উনিশ ও বিশ শতকে ঔপনিবেশিকতাবাদ ও সাম্রাজ্যবাদ",
+      "en": "Colonialism and Imperialism in the 19th and 20th Centuries"
+     },
+     {
+      "semester": 3,
+      "bn": "ঔপনিবেশিক নিয়ন্ত্রণের হাতিয়ার",
+      "en": "The Levers of Colonial Control"
+     },
+     {
+      "semester": 4,
+      "bn": "১৮৫৭-র বিদ্রোহ ও তার প্রতিফলন",
+      "en": "Rebels and the Raj: the Revolt of 1857"
+     },
+     {
+      "semester": 4,
+      "bn": "জাতীয়তাবাদ ও বিচ্ছিন্নতাবাদ",
+      "en": "Nationalism and Separatism"
+     },
+     {
+      "semester": 4,
+      "bn": "স্বাধীনতার পথে: প্রথম বিশ্বযুদ্ধ থেকে ভারত ছাড়ো",
+      "en": "Towards Independence: from the First World War to Quit India"
+     },
+     {
+      "semester": 4,
+      "bn": "সংবিধান রচনা",
+      "en": "Framing of the Constitution"
+     },
+     {
+      "semester": 4,
+      "bn": "জাতিগঠন ও সংশ্লিষ্ট বিষয় (বাংলাদেশের জন্ম সহ)",
+      "en": "Nation Formation and Related Aspects"
+     }
+    ]
+   },
+   "geography": {
+    "basis": "official",
+    "source": "GEGR.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "মহীসঞ্চরণ তত্ত্ব",
+      "en": "Geotectonics: Continental Drift"
+     },
+     {
+      "semester": 3,
+      "bn": "ভৌমজলের কাজ ও কাস্ট ভূমিরূপ",
+      "en": "Work of Underground Water"
+     },
+     {
+      "semester": 3,
+      "bn": "বায়ুমণ্ডলে জল: ঘনীভবন ও বৃষ্টিপাত",
+      "en": "Water in the Atmosphere"
+     },
+     {
+      "semester": 3,
+      "bn": "সমুদ্রতলের ভূপ্রকৃতি, উষ্ণতা ও লবণতা",
+      "en": "Ocean Floor, Temperature and Salinity"
+     },
+     {
+      "semester": 3,
+      "bn": "জীবমণ্ডল: বাস্তুতন্ত্র",
+      "en": "Biosphere: Ecosystem"
+     },
+     {
+      "semester": 3,
+      "bn": "জনসংখ্যা ও বসতি",
+      "en": "Population and Settlement"
+     },
+     {
+      "semester": 3,
+      "bn": "ভারতের জনসংখ্যা",
+      "en": "Population of India"
+     },
+     {
+      "semester": 3,
+      "bn": "ভারতের জলসম্পদ",
+      "en": "Water Resources of India"
+     },
+     {
+      "semester": 3,
+      "bn": "ভারতের খনিজ ও শক্তিসম্পদ",
+      "en": "Mineral and Energy Resources of India"
+     },
+     {
+      "semester": 3,
+      "bn": "ভারতের কৃষি",
+      "en": "Agriculture of India"
+     },
+     {
+      "semester": 3,
+      "bn": "ভারতের পরিবহণ, যোগাযোগ ও বাণিজ্য",
+      "en": "Transport, Communication and Trade of India"
+     },
+     {
+      "semester": 4,
+      "bn": "পাতসংস্থান ও সমুদ্রবক্ষের বিস্তার",
+      "en": "Plate Tectonics and Sea-Floor Spreading"
+     },
+     {
+      "semester": 4,
+      "bn": "ক্ষয়চক্র",
+      "en": "Cycle of Erosion"
+     },
+     {
+      "semester": 4,
+      "bn": "ঘূর্ণবাত",
+      "en": "Cyclones"
+     },
+     {
+      "semester": 4,
+      "bn": "সমুদ্রস্রোত ও জোয়ারভাটা",
+      "en": "Ocean Currents and Tides"
+     },
+     {
+      "semester": 4,
+      "bn": "জীববৈচিত্র্য",
+      "en": "Biodiversity"
+     },
+     {
+      "semester": 4,
+      "bn": "জনসংখ্যা ও মানব উন্নয়ন",
+      "en": "Population and Human Development"
+     },
+     {
+      "semester": 4,
+      "bn": "ভারতে মানব বসতি ও উন্নয়ন",
+      "en": "Human Settlement and Development in India"
+     },
+     {
+      "semester": 4,
+      "bn": "ভারতের ভূমিসম্পদ ও ভূমি ব্যবহার",
+      "en": "Land Resources and Land Use of India"
+     },
+     {
+      "semester": 4,
+      "bn": "ভৌগোলিক সমস্যা ও তার ব্যবস্থাপনা",
+      "en": "Geographical Problems and their Management"
+     }
+    ]
+   },
+   "political_science": {
+    "basis": "official",
+    "source": "POLS.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "দ্বিতীয় বিশ্বযুদ্ধ-পরবর্তী আন্তর্জাতিক সম্পর্ক",
+      "en": "International Relations after the Second World War"
+     },
+     {
+      "semester": 3,
+      "bn": "আন্তর্জাতিক সংগঠন: সম্মিলিত জাতিপুঞ্জ",
+      "en": "International Organisations: the United Nations"
+     },
+     {
+      "semester": 3,
+      "bn": "সমকালীন বিশ্বে নিরাপত্তা",
+      "en": "Security in the Contemporary World"
+     },
+     {
+      "semester": 3,
+      "bn": "জাতিগঠনের সমস্যা",
+      "en": "Challenges of Nation-Building"
+     },
+     {
+      "semester": 3,
+      "bn": "রাজনৈতিক দল ও দলব্যবস্থা",
+      "en": "Political Parties and Party System"
+     },
+     {
+      "semester": 3,
+      "bn": "ভারতের পররাষ্ট্রনীতি",
+      "en": "India's Foreign Policy"
+     },
+     {
+      "semester": 4,
+      "bn": "আন্তর্জাতিক সম্পর্কের মূল ধারণা ও রাজনৈতিক মতবাদ",
+      "en": "International Relations: Key Concepts and Political Doctrines"
+     },
+     {
+      "semester": 4,
+      "bn": "আঞ্চলিক সংগঠন ও বিশ্বায়ন",
+      "en": "Regional Organisations and Globalisation"
+     },
+     {
+      "semester": 4,
+      "bn": "ভারতের সরকারের বিভিন্ন বিভাগ",
+      "en": "Organs of the Indian Government"
+     },
+     {
+      "semester": 4,
+      "bn": "সমকালীন ভারতে নাগরিক সমাজের আন্দোলন",
+      "en": "Civil Society Movements in Contemporary India"
+     },
+     {
+      "semester": 4,
+      "bn": "সংবিধান সংশোধন ও স্থানীয় স্বায়ত্তশাসন",
+      "en": "Constitutional Amendments and Local Self-Government"
+     }
+    ]
+   },
+   "economics": {
+    "basis": "official",
+    "source": "ECON.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "জাতীয় আয়ের হিসাব",
+      "en": "National Income Accounting"
+     },
+     {
+      "semester": 3,
+      "bn": "সরল কেইনসীয় ব্যবস্থা",
+      "en": "Simple Keynesian System"
+     },
+     {
+      "semester": 3,
+      "bn": "লেনদেন উদ্বৃত্ত ও বিনিময় হার",
+      "en": "Balance of Payments and Exchange Rate"
+     },
+     {
+      "semester": 3,
+      "bn": "ঔপনিবেশিক অতীতের ভারতীয় অর্থনীতি",
+      "en": "The Indian Economy in the Colonial Past"
+     },
+     {
+      "semester": 3,
+      "bn": "ভারতীয় অর্থনীতির পরিবর্তনশীল বৈশিষ্ট্য",
+      "en": "Evolving Features of the Indian Economy"
+     },
+     {
+      "semester": 3,
+      "bn": "কৃষি",
+      "en": "Agriculture"
+     },
+     {
+      "semester": 4,
+      "bn": "অর্থ, ব্যাংকব্যবস্থা ও মুদ্রাস্ফীতি",
+      "en": "Money, Banking and Inflation"
+     },
+     {
+      "semester": 4,
+      "bn": "সরকারি বাজেট",
+      "en": "Financing of the Government Budget"
+     },
+     {
+      "semester": 4,
+      "bn": "শিল্প",
+      "en": "Industry"
+     },
+     {
+      "semester": 4,
+      "bn": "পরিষেবা ক্ষেত্র",
+      "en": "Service Sector"
+     },
+     {
+      "semester": 4,
+      "bn": "অন্তর্ভুক্তিমূলক বৃদ্ধি",
+      "en": "Inclusive Growth"
+     }
+    ]
+   },
+   "philosophy": {
+    "basis": "official",
+    "source": "PHIL.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "পাশ্চাত্য অধিবিদ্যা: দ্রব্য, কার্যকারণ, দেহ-মন সম্পর্ক",
+      "en": "Western Metaphysics"
+     },
+     {
+      "semester": 3,
+      "bn": "ভারতীয় অধিবিদ্যা: বেদান্ত",
+      "en": "Indian Metaphysics: Vedanta"
+     },
+     {
+      "semester": 3,
+      "bn": "ব্যবহারিক নীতিবিদ্যা",
+      "en": "Practical Ethics"
+     },
+     {
+      "semester": 3,
+      "bn": "সমাজ ও রাষ্ট্রদর্শনের মূল ধারণা",
+      "en": "Basic Concepts of Social and Political Philosophy"
+     },
+     {
+      "semester": 4,
+      "bn": "প্রতীকী যুক্তিবিজ্ঞান",
+      "en": "Symbolic Logic"
+     },
+     {
+      "semester": 4,
+      "bn": "আরোহ যুক্তিবিজ্ঞান",
+      "en": "Inductive Logic"
+     },
+     {
+      "semester": 4,
+      "bn": "সমকালীন ভারতীয় চিন্তা: রবীন্দ্রনাথ, বিবেকানন্দ, গান্ধি",
+      "en": "Contemporary Indian Thought: Tagore, Vivekananda, Gandhi"
+     }
+    ]
+   },
+   "education": {
+    "basis": "official",
+    "source": "EDCN.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "স্বাধীনতা-পরবর্তী ভারতের শিক্ষা",
+      "en": "Post-Independence Indian Education"
+     },
+     {
+      "semester": 3,
+      "bn": "শিক্ষায় মহান শিক্ষাবিদদের অবদান",
+      "en": "Great Educators and their Contributions"
+     },
+     {
+      "semester": 3,
+      "bn": "একীভূত (অন্তর্ভুক্তিমূলক) শিক্ষা",
+      "en": "Inclusive Education"
+     },
+     {
+      "semester": 3,
+      "bn": "সকলের জন্য শিক্ষা",
+      "en": "Education for All"
+     },
+     {
+      "semester": 4,
+      "bn": "শিখন ও শিখনের কৌশল",
+      "en": "Learning and Learning Mechanism"
+     },
+     {
+      "semester": 4,
+      "bn": "মানসিক স্বাস্থ্য ও সুস্থতা",
+      "en": "Mental Health and Well-being"
+     },
+     {
+      "semester": 4,
+      "bn": "শিক্ষাপ্রযুক্তি",
+      "en": "Educational Technology"
+     },
+     {
+      "semester": 4,
+      "bn": "শিক্ষায় রাশিবিজ্ঞান",
+      "en": "Statistics in Education"
+     }
+    ]
+   },
+   "computer_science": {
+    "basis": "official",
+    "source": "COMS.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "পাইথন প্রোগ্রামিং",
+      "en": "Python Programming"
+     },
+     {
+      "semester": 3,
+      "bn": "ই-কমার্স",
+      "en": "E-Commerce"
+     },
+     {
+      "semester": 4,
+      "bn": "ডেটাবেস ম্যানেজমেন্ট সিস্টেম ও SQL",
+      "en": "Database Management System and SQL"
+     },
+     {
+      "semester": 4,
+      "bn": "কৃত্রিম বুদ্ধিমত্তার ভিত্তি",
+      "en": "Foundation of Artificial Intelligence"
+     }
+    ]
+   },
+   "bengali": {
+    "basis": "official",
+    "source": "BNGA.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "আদরিণী – প্রভাতকুমার মুখোপাধ্যায়",
+      "en": "আদরিণী – প্রভাতকুমার মুখোপাধ্যায়"
+     },
+     {
+      "semester": 3,
+      "bn": "অন্ধকার লেখাগুচ্ছ – শ্রীজাত",
+      "en": "অন্ধকার লেখাগুচ্ছ – শ্রীজাত"
+     },
+     {
+      "semester": 3,
+      "bn": "দিগ্বিজয়ের রূপকথা – নবনীতা দেবসেন",
+      "en": "দিগ্বিজয়ের রূপকথা – নবনীতা দেবসেন"
+     },
+     {
+      "semester": 3,
+      "bn": "বাঙ্গালা ভাষা – স্বামী বিবেকানন্দ",
+      "en": "বাঙ্গালা ভাষা – স্বামী বিবেকানন্দ"
+     },
+     {
+      "semester": 3,
+      "bn": "পোটরাজ – শঙ্কর রাও খারাট",
+      "en": "পোটরাজ – শঙ্কর রাও খারাট"
+     },
+     {
+      "semester": 3,
+      "bn": "তার সঙ্গে – পাবলো নেরুদা",
+      "en": "তার সঙ্গে – পাবলো নেরুদা"
+     },
+     {
+      "semester": 3,
+      "bn": "ভাষা: ভাষাবিজ্ঞান, ধ্বনিতত্ত্ব, শব্দার্থতত্ত্ব",
+      "en": "ভাষা: ভাষাবিজ্ঞান, ধ্বনিতত্ত্ব, শব্দার্থতত্ত্ব"
+     },
+     {
+      "semester": 3,
+      "bn": "বাংলা ভাষা ও সংস্কৃতি: বাংলাগান, বিজ্ঞানচর্চা, ক্রীড়াসংস্কৃতি",
+      "en": "বাংলা ভাষা ও সংস্কৃতি: বাংলাগান, বিজ্ঞানচর্চা, ক্রীড়াসংস্কৃতি"
+     },
+     {
+      "semester": 4,
+      "bn": "হলুদ পোড়া – মানিক বন্দ্যোপাধ্যায়",
+      "en": "হলুদ পোড়া – মানিক বন্দ্যোপাধ্যায়"
+     },
+     {
+      "semester": 4,
+      "bn": "হারুণ সালেমের মাসি – মহাশ্বেতা দেবী",
+      "en": "হারুণ সালেমের মাসি – মহাশ্বেতা দেবী"
+     },
+     {
+      "semester": 4,
+      "bn": "প্রার্থনা – রবীন্দ্রনাথ ঠাকুর",
+      "en": "প্রার্থনা – রবীন্দ্রনাথ ঠাকুর"
+     },
+     {
+      "semester": 4,
+      "bn": "তিমির হননের গান – জীবনানন্দ দাশ",
+      "en": "তিমির হননের গান – জীবনানন্দ দাশ"
+     },
+     {
+      "semester": 4,
+      "bn": "কেন এল না – সুভাষ মুখোপাধ্যায়",
+      "en": "কেন এল না – সুভাষ মুখোপাধ্যায়"
+     },
+     {
+      "semester": 4,
+      "bn": "নানা রঙের দিন – অজিতেশ বন্দ্যোপাধ্যায়",
+      "en": "নানা রঙের দিন – অজিতেশ বন্দ্যোপাধ্যায়"
+     },
+     {
+      "semester": 4,
+      "bn": "ডাকঘর – রবীন্দ্রনাথ ঠাকুর",
+      "en": "ডাকঘর – রবীন্দ্রনাথ ঠাকুর"
+     },
+     {
+      "semester": 4,
+      "bn": "বাংলা ভাষা ও সংস্কৃতি: চিত্রকলা ও চলচ্চিত্রের ইতিহাস",
+      "en": "বাংলা ভাষা ও সংস্কৃতি: চিত্রকলা ও চলচ্চিত্রের ইতিহাস"
+     },
+     {
+      "semester": 4,
+      "bn": "প্রবন্ধ রচনা",
+      "en": "প্রবন্ধ রচনা"
+     }
+    ]
+   },
+   "english": {
+    "basis": "official",
+    "source": "ENGB.pdf",
+    "chapters": [
+     {
+      "semester": 3,
+      "bn": "The Night Train at Deoli – Ruskin Bond",
+      "en": "The Night Train at Deoli – Ruskin Bond"
+     },
+     {
+      "semester": 3,
+      "bn": "Strong Roots – A. P. J. Abdul Kalam",
+      "en": "Strong Roots – A. P. J. Abdul Kalam"
+     },
+     {
+      "semester": 3,
+      "bn": "The Bet – Anton Chekhov",
+      "en": "The Bet – Anton Chekhov"
+     },
+     {
+      "semester": 3,
+      "bn": "Our Casuarina Tree – Toru Dutt",
+      "en": "Our Casuarina Tree – Toru Dutt"
+     },
+     {
+      "semester": 3,
+      "bn": "Ulysses – Alfred Lord Tennyson",
+      "en": "Ulysses – Alfred Lord Tennyson"
+     },
+     {
+      "semester": 3,
+      "bn": "Riders to the Sea – J. M. Synge",
+      "en": "Riders to the Sea – J. M. Synge"
+     },
+     {
+      "semester": 3,
+      "bn": "Textual Grammar",
+      "en": "Textual Grammar"
+     },
+     {
+      "semester": 3,
+      "bn": "Reading Comprehension (Unseen)",
+      "en": "Reading Comprehension (Unseen)"
+     },
+     {
+      "semester": 4,
+      "bn": "Alice in Wonderland: Down the Rabbit Hole – Lewis Carroll",
+      "en": "Alice in Wonderland: Down the Rabbit Hole – Lewis Carroll"
+     },
+     {
+      "semester": 4,
+      "bn": "Three Questions – Leo Tolstoy",
+      "en": "Three Questions – Leo Tolstoy"
+     },
+     {
+      "semester": 4,
+      "bn": "Hawk Roosting – Ted Hughes",
+      "en": "Hawk Roosting – Ted Hughes"
+     },
+     {
+      "semester": 4,
+      "bn": "That Time of Year (Sonnet 73) – William Shakespeare",
+      "en": "That Time of Year (Sonnet 73) – William Shakespeare"
+     },
+     {
+      "semester": 4,
+      "bn": "The Greenhouse Effect – Carl Dennis",
+      "en": "The Greenhouse Effect – Carl Dennis"
+     },
+     {
+      "semester": 4,
+      "bn": "Riders to the Sea – J. M. Synge",
+      "en": "Riders to the Sea – J. M. Synge"
+     },
+     {
+      "semester": 4,
+      "bn": "Grammar",
+      "en": "Grammar"
+     },
+     {
+      "semester": 4,
+      "bn": "Writing: Essay, Email, Blog",
+      "en": "Writing: Essay, Email, Blog"
+     }
+    ]
+   }
+  }
+ }
+}

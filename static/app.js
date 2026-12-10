@@ -144,6 +144,7 @@ function applyExam() {
     ? `${sem.label_bn}ের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে।`
     : "পুরো বছরের পাঠ্যক্রমের সব অধ্যায় থেকে প্রশ্ন আসবে, বার্ষিক বা টেস্ট পরীক্ষার মতো।";
   refreshScheme();
+  loadChapters();
 }
 
 // ----- the marks breakdown ("নম্বর বিভাজন") -----
@@ -355,7 +356,68 @@ $("scheme-reset").addEventListener("click", () => {
 function applyScope() {
   const full = checked("scope") === "syllabus";
   $("topic-box").hidden = full;
-  $("syllabus-hint").hidden = !full;
+  $("syllabus-box").hidden = !full;
+  updateSummary();
+}
+
+// ----- chapter lists (/api/syllabus): a picker for one paper's chapters, and the list a full-syllabus paper covers -----
+
+const BASIS_HINTS = {
+  official: "সংসদের পাঠ্যক্রম অনুযায়ী অধ্যায়। এক বা একাধিক বেছে নিন, অথবা নিচে নিজে লিখুন।",
+  textbook: "পাঠ্যবই অনুযায়ী অধ্যায়। এক বা একাধিক বেছে নিন, অথবা নিচে নিজে লিখুন।",
+  topics: "পাঠ্যক্রমের মূল বিষয় (পাঠ্যবইয়ের অধ্যায়ের হুবহু নাম নয়)। বেছে নিন, অথবা নিচে অধ্যায়ের নাম লিখুন।",
+};
+let chapterTicket = 0;
+
+const topicParts = () => $("topic").value.split(/[,،]/).map((s) => s.trim()).filter(Boolean);
+
+async function loadChapters() {
+  const entry = classEntry();
+  const subject = subjectInfo();
+  const ticket = ++chapterTicket;
+  const clear = () => {
+    $("chapter-picker").hidden = true;
+    $("chapter-chips").replaceChildren();
+    $("syllabus-list").hidden = true;
+  };
+  if (!entry || !subject) return clear();
+  const params = new URLSearchParams({ class_level: entry.class_level, subject: subject.key });
+  const sem = currentSemester();
+  if (sem) params.set("semester", sem.semester);
+  let data;
+  try {
+    const r = await call(`/api/syllabus?${params}`);
+    if (!r.res.ok) return clear();
+    data = r.data;
+  } catch { return clear(); }
+  if (ticket !== chapterTicket) return;   // the class or subject changed meanwhile
+  if (!data.chapters.length) return clear();
+
+  $("chapter-basis").textContent = (data.book ? `${data.book}: ` : "") + BASIS_HINTS[data.basis];
+  $("chapter-chips").replaceChildren(...data.chapters.map((name) =>
+    el("label", { className: "chip chapter-chip" },
+      el("input", { type: "checkbox", name: "chapter", value: name }), el("span", { textContent: name }))));
+  $("chapter-picker").hidden = false;
+  $("topic-label").textContent = "অধ্যায়ের নাম (বাছাই করলে নিজে থেকে লেখা হবে)";
+  syncChapterChips();
+
+  $("syllabus-list-summary").textContent = `${bn(data.chapters.length)}টি ${data.basis === "topics" ? "বিষয়" : "অধ্যায়"} দেখুন`;
+  $("syllabus-list-items").replaceChildren(...data.chapters.map((name) => el("li", { textContent: name })));
+  $("syllabus-list").hidden = false;
+}
+
+/** Tick the chips whose names are in the topic box (the teacher may have typed or edited it). */
+function syncChapterChips() {
+  const parts = new Set(topicParts());
+  for (const input of document.querySelectorAll('#chapter-chips input')) input.checked = parts.has(input.value);
+}
+
+function onChapterPicked() {
+  const listed = new Set([...document.querySelectorAll('#chapter-chips input')].map((i) => i.value));
+  const picked = [...document.querySelectorAll('#chapter-chips input:checked')].map((i) => i.value);
+  const typed = topicParts().filter((p) => !listed.has(p));   // keep anything the teacher wrote themself
+  $("topic").value = [...picked, ...typed].join(", ");
+  updateProgress();
   updateSummary();
 }
 
@@ -404,7 +466,7 @@ function updateOptionalNote() {
   $("optional-note").textContent = bits.length ? bits.join(", ") : "বিদ্যালয়, পরীক্ষার নাম, ভাষা";
 }
 
-$("topic").addEventListener("input", updateProgress);
+$("topic").addEventListener("input", () => { updateProgress(); syncChapterChips(); });
 
 // ---------- restore and react ----------
 
@@ -441,6 +503,7 @@ document.addEventListener("change", (e) => {
     applyExam();
   }
   if (t.name === "scope") { applyScope(); remember({ scope: t.value }); }
+  if (t.name === "chapter") onChapterPicked();
   if (t.id === "duration") { remember({ duration: t.value }); updateSummary(); }
   if (t.id === "school") remember({ school: t.value.trim() });
   if (t.id === "exam") remember({ exam: t.value.trim() });

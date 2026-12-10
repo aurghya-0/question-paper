@@ -248,6 +248,9 @@ polling (`status: pending|done|failed`) in a later phase.
   R2 path tested with a fake store, the boto3 client offline, and (Dec 2026) end to end against a real bucket:
   upload with metadata, history, reopen after the local copy is gone, presigned PDF link, owner check, delete.
   Note: the R2 token must be "Object Read & Write" (a read-only token gives AccessDenied on upload).
+- **Chapter lists** (Dec 2026): `app/syllabus/wbchse.json` from the 13 Council subject PDFs (2026/07 uploads; five were
+  scans, read page by page); `wbbse.json` written from the textbooks (WBBSE publishes no syllabus PDF). Used by the
+  form's chapter picker and the prompt. Open: a teacher should check the Class 5–8 lists and the Bengali unit names.
 - **Question bank** (Dec 2026): questions are tagged with chapter and difficulty at generation time and filed in
   `bank_questions`; teachers browse and build free papers from them. The tags made the Claude schema 4225 chars
   (the live API accepted it).

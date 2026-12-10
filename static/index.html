@@ -165,11 +165,21 @@
           <label class="chip"><input type="radio" name="scope" value="syllabus"><span>সম্পূর্ণ পাঠ্যক্রম</span></label>
         </div>
         <div class="topic-box" id="topic-box">
-          <label class="visually-hidden" for="topic">অধ্যায়ের নাম</label>
-          <textarea id="topic" name="topic" rows="2" maxlength="300" placeholder="যেমন: গ্যাসের আচরণ" autocomplete="off"></textarea>
-          <p class="hint">একাধিক অধ্যায় হলে কমা দিয়ে লিখুন।</p>
+          <div class="chapter-picker" id="chapter-picker" hidden>
+            <p class="hint" id="chapter-basis"></p>
+            <div class="chapter-chips" id="chapter-chips" role="group" aria-label="অধ্যায় বাছাই"></div>
+          </div>
+          <label class="field-label" for="topic" id="topic-label">অধ্যায়ের নাম</label>
+          <textarea id="topic" name="topic" rows="2" maxlength="600" placeholder="যেমন: গ্যাসের আচরণ" autocomplete="off"></textarea>
+          <p class="hint" id="topic-hint">একাধিক অধ্যায় হলে কমা দিয়ে লিখুন।</p>
         </div>
-        <p class="hint" id="syllabus-hint" hidden></p>
+        <div id="syllabus-box" hidden>
+          <p class="hint" id="syllabus-hint"></p>
+          <details class="syllabus-list" id="syllabus-list" hidden>
+            <summary id="syllabus-list-summary"></summary>
+            <ol id="syllabus-list-items"></ol>
+          </details>
+        </div>
       </fieldset>
 
       <details class="step step-optional" id="optional">

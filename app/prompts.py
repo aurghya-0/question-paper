@@ -1,6 +1,6 @@
 """Prompts shared by every LLM provider. The system prompt is static so it can be cached."""
 
-from app import boards
+from app import boards, syllabus
 from app.models import GenerateRequest
 
 SYSTEM_PROMPT = """You are an experienced teacher and paper-setter for West Bengal school boards:
@@ -43,8 +43,9 @@ Format rules
   An "or_question" repeats the number of its main question and must carry the same marks.
 - Fill-in-the-blank questions show the blank as ________ .
 - Tag every question (and every "or_question") for the school's question bank:
-  "chapter" = the chapter of the current WB board textbook it comes from, with the chapter's name exactly as the
-  textbook prints it, in the paper language (the same name every time for the same chapter);
+  "chapter" = the chapter it comes from. When the request lists the chapters, copy one of those names exactly;
+  otherwise use the chapter's name as the current WB board textbook prints it, in the paper language (the same name
+  every time for the same chapter);
   "difficulty" = "easy", "medium" or "hard" for a student of this class. Mix difficulties across the paper.
 - Marks: the counted marks must add up exactly to full_marks. A section with "attempt" = N counts
   N × (marks per question), and all its questions must have equal marks. An "or_question" is not counted extra.
@@ -101,6 +102,15 @@ def build_user_prompt(req: GenerateRequest, language: str) -> str:
             "syllabus. No single chapter should carry more than about a quarter of the marks.",
             "- Within each section, mix chapters rather than grouping one chapter's questions together.",
             "- Every question must come from a chapter of the current textbook for this class.",
+        ]
+    names = syllabus.chapters(req.class_level, req.subject, language, req.semester)
+    if names:
+        lines += [
+            "",
+            "Chapters of this class and subject"
+            + (f" for Semester {req.semester}" if req.semester else "")
+            + (" (cover these):" if req.scope == "syllabus" else " (for the \"chapter\" tag):"),
+            *[f"- {n}" for n in names],
         ]
     plan = boards.plan_for(req.class_level, req.full_marks, language, req.semester, req.blueprint)
     lines += ["", boards.pattern_guidance(plan, req.full_marks)]

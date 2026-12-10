@@ -29,6 +29,8 @@ Claude for the questions, checks them, and returns a print-ready **question pape
 - **Mobile-first web form** in Bengali, styled like a WB answer script.
 - **Every paper kept.** With Cloudflare R2 configured, generated papers are stored in a private bucket; teachers
   reopen, view or delete them any time from **আমার প্রশ্নপত্র**.
+- **Chapter lists for Classes 5–12.** Pick chapters instead of typing them. Class 11–12 lists come from the Council's
+  semester syllabus PDFs; Class 5–10 lists follow the state textbooks and should be checked by a teacher.
 - **Shared question bank (প্রশ্নভাণ্ডার).** Every generated question is filed with its answer by class, subject,
   chapter, difficulty, type and marks, for all teachers to browse and search. Tick questions to make a new paper
   and answer key instantly, with no API cost. Admins can remove poor questions.
