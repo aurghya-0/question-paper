@@ -139,7 +139,8 @@ def default_blueprint(
         "full_marks": full_marks,
         "sections": [
             {"kind": s.kind_key, "marks_each": s.marks_each, "count": s.count, "extra": s.extra,
-             "or_questions": s.or_questions}
+             "or_questions": s.or_questions,
+             **({"parts": [{"kind": k, "count": n} for k, n in s.parts]} if s.parts else {})}
             for s in plan
         ],
         "kinds": [{"key": k, "label_bn": bn} for k, (_, bn) in boards.QUESTION_KINDS.items()],

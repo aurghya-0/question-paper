@@ -119,7 +119,8 @@ class SectionPlan:
     count: int         # questions that count towards the total
     extra: int = 0     # extra questions for "answer any N" (attempt = count)
     or_questions: int = 0
-    kind_key: str = "short"  # one of QUESTION_KINDS, shown in the form's breakdown editor
+    kind_key: str = "short"  # one of QUESTION_KINDS or "mixed", shown in the form's breakdown editor
+    parts: tuple[tuple[str, int], ...] = ()  # mixed sections: (kind key, count) in order
 
     @property
     def total(self) -> int:
@@ -238,10 +239,40 @@ def plan_from_specs(specs, language: str) -> list[SectionPlan]:
     """A teacher's own breakdown (from the form) as section plans. Specs have kind, marks_each, count, extra,
     or_questions (see models.SectionSpec); titles follow the board style by position."""
     titles = SECTION_TITLES[language]
-    return [
-        SectionPlan(titles[i], QUESTION_KINDS[s.kind][0], s.marks_each, s.count, s.extra, s.or_questions, s.kind)
-        for i, s in enumerate(specs)
-    ]
+    plans = []
+    for i, s in enumerate(specs):
+        if s.kind == "mixed":
+            parts = tuple((p.kind, p.count) for p in s.parts)
+            desc = "a mix of " + " and ".join(f"{n} {QUESTION_KINDS[k][0]}" for k, n in parts)
+            plans.append(SectionPlan(titles[i], desc, s.marks_each, s.count, 0, 0, "mixed", parts))
+        else:
+            plans.append(SectionPlan(titles[i], QUESTION_KINDS[s.kind][0], s.marks_each, s.count, s.extra,
+                                     s.or_questions, s.kind))
+    return plans
+
+
+# Question "type" values the model may use for each kind (very short covers its sub-forms).
+TYPES_FOR_KIND = {
+    "mcq": ("mcq",),
+    "very_short": ("very_short", "fill_blank", "true_false", "match"),
+    "short": ("short",),
+    "long": ("long",),
+}
+
+
+def mixed_part_problems(plan: list[SectionPlan], sections: list[dict]) -> list[str]:
+    """For mixed sections: does each part have the planned number of questions of its type?"""
+    problems = []
+    for p, s in zip(plan, sections):
+        if not p.parts:
+            continue
+        types = [q.get("type") for q in s.get("questions", []) if isinstance(q, dict)]
+        for kind, want in p.parts:
+            got = sum(t in TYPES_FOR_KIND[kind] for t in types)
+            if got != want:
+                problems.append(f'{p.title}: needs {want} question(s) of type {"/".join(TYPES_FOR_KIND[kind])}, '
+                                f"has {got}")
+    return problems
 
 
 def plan_for(class_level: int, full_marks: int, language: str, semester: int | None = None,
@@ -255,7 +286,12 @@ def pattern_guidance(plan: list[SectionPlan], full_marks: int) -> str:
     lines = [f"Follow this exact blueprint. Counted marks must total {full_marks}."]
     for i, s in enumerate(plan, start=1):
         line = f'- Section {i} "{s.title}": {s.kind}, {s.marks_each} mark(s) each.'
-        if s.extra:
+        if s.parts:
+            order = ", then ".join(f"{n} of {QUESTION_KINDS[k][0]}" for k, n in s.parts)
+            line += (f' Write exactly {s.count} questions in this order: {order}; number them on continuously in '
+                     'one sequence. "attempt": null. Its "instructions" line covers every type in it (e.g. '
+                     '"সঠিক উত্তরটি নির্বাচন করো / এক কথায় উত্তর দাও।").')
+        elif s.extra:
             line += (f' Write {s.count + s.extra} questions and set "attempt": {s.count}'
                      f" (students answer any {s.count}).")
         else:

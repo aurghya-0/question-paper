@@ -159,7 +159,17 @@ const scheme = {
   request: 0,
 };
 
-const kindLabel = (key) => scheme.kinds.find((k) => k.key === key)?.label_bn || key;
+const MIXED_LABEL = "মিশ্র (একাধিক ধরন)";
+const kindLabel = (key) => (key === "mixed" ? "মিশ্র" : scheme.kinds.find((k) => k.key === key)?.label_bn || key);
+const SHORT_KIND_LABEL = { mcq: "MCQ", very_short: "অতি সংক্ষিপ্ত", short: "সংক্ষিপ্ত", long: "রচনাধর্মী" };
+
+/** The question type at position q (1-based) of a section: a mixed section's parts come in order. */
+function kindAt(s, q) {
+  if (s.kind !== "mixed") return s.kind;
+  let n = 0;
+  for (const part of s.parts) { n += part.count; if (q <= n) return part.kind; }
+  return s.parts[s.parts.length - 1].kind;
+}
 const schemeTotal = () => scheme.sections.reduce((n, s) => n + s.marks_each * s.count, 0);
 const schemeQuestions = () => scheme.sections.reduce((n, s) => n + s.count + s.extra, 0);
 
@@ -197,6 +207,7 @@ async function refreshScheme() {
 }
 
 function sectionSummary(s) {
+  if (s.kind === "mixed") return s.parts.map((p) => `${SHORT_KIND_LABEL[p.kind]} ${bn(p.count)}টি`).join(" + ");
   let text = kindLabel(s.kind);
   if (s.extra) text += `, ${bn(s.count + s.extra)}টির মধ্যে যে-কোনো ${bn(s.count)}টি`;
   if (s.or_questions) text += `, ${bn(s.or_questions)}টিতে অথবা`;
@@ -259,15 +270,28 @@ function editRow(s, i) {
   };
 
   const kindSelect = el("select", { className: "scheme-kind" },
-    ...scheme.kinds.map((k) => new Option(k.label_bn, k.key, false, k.key === s.kind)));
+    ...scheme.kinds.map((k) => new Option(k.label_bn, k.key, false, k.key === s.kind)),
+    new Option(MIXED_LABEL, "mixed", false, s.kind === "mixed"));
   kindSelect.setAttribute("aria-label", `বিভাগ - ${SECTION_LETTERS[i]}: প্রশ্নের ধরন`);
-  kindSelect.addEventListener("change", () => { s.kind = kindSelect.value; changed(); });
-
-  const orStepper = stepper("অথবা-সহ প্রশ্ন", s.or_questions, 0, s.count + s.extra, (v) => { s.or_questions = v; changed(); });
-  const clampOr = () => {
-    if (s.or_questions > s.count + s.extra) { s.or_questions = s.count + s.extra; orStepper.setValue(s.or_questions); }
-    orStepper.querySelector("input").max = s.count + s.extra;
-  };
+  kindSelect.addEventListener("change", () => {
+    const next = kindSelect.value;
+    if (next === "mixed") {
+      // Start from what the section was: e.g. 1-mark MCQs become MCQs + very short answers.
+      const first = s.kind === "very_short" ? "very_short" : "mcq";
+      const second = first === "mcq" ? "very_short" : "mcq";
+      const a = Math.max(1, Math.ceil(s.count / 2));
+      s.parts = [{ kind: first, count: a }, { kind: second, count: Math.max(1, s.count - a) }];
+      s.count = a + s.parts[1].count;
+      s.extra = 0;
+      s.or_questions = 0;
+    } else {
+      delete s.parts;
+    }
+    s.kind = next;
+    changed();
+    renderScheme();   // the row's controls change shape
+    $("scheme-list").querySelectorAll(".scheme-kind")[i]?.focus();
+  });
 
   const remove = el("button", { type: "button", className: "link scheme-remove", textContent: "বাদ দিন" });
   remove.setAttribute("aria-label", `বিভাগ - ${SECTION_LETTERS[i]} বাদ দিন`);
@@ -278,6 +302,51 @@ function editRow(s, i) {
     saveScheme();
     renderScheme();
   });
+
+  if (s.kind === "mixed") {
+    const countParts = () => { s.count = s.parts.reduce((n, p) => n + p.count, 0); };
+    const partRows = s.parts.map((part, j) => {
+      const used = new Set(s.parts.map((p) => p.kind));
+      const select = el("select", { className: "part-kind" },
+        ...scheme.kinds.filter((k) => k.key === part.kind || !used.has(k.key))
+          .map((k) => new Option(k.label_bn, k.key, false, k.key === part.kind)));
+      select.setAttribute("aria-label", `বিভাগ - ${SECTION_LETTERS[i]}, অংশ ${bn(j + 1)}: প্রশ্নের ধরন`);
+      select.addEventListener("change", () => { part.kind = select.value; changed(); renderScheme(); });
+      const drop = el("button", { type: "button", className: "link scheme-remove", textContent: "বাদ দিন" });
+      drop.setAttribute("aria-label", `বিভাগ - ${SECTION_LETTERS[i]}, অংশ ${bn(j + 1)} বাদ দিন`);
+      drop.hidden = s.parts.length <= 2;
+      drop.addEventListener("click", () => { s.parts.splice(j, 1); countParts(); changed(); renderScheme(); });
+      return el("div", { className: "part-row" },
+        el("div", { className: "part-head" }, select, drop),
+        stepper("কয়টি প্রশ্ন", part.count, 1, 60, (v) => { part.count = v; countParts(); changed(); }));
+    });
+    const free = scheme.kinds.filter((k) => !s.parts.some((p) => p.kind === k.key));
+    const addPart = el("button", { type: "button", className: "link part-add", textContent: "+ আরেক ধরন যোগ করুন" });
+    addPart.hidden = s.parts.length >= 4 || !free.length;
+    addPart.addEventListener("click", () => {
+      s.parts.push({ kind: free[0].key, count: 1 });
+      countParts();
+      changed();
+      renderScheme();
+    });
+    showCalc();
+    return el("li", { className: "scheme-row scheme-row-edit" },
+      el("div", { className: "scheme-edit-head" },
+        el("span", { className: "scheme-title", textContent: `বিভাগ - ${SECTION_LETTERS[i]}` }), calc, remove),
+      kindSelect,
+      el("div", { className: "stepper-grid" },
+        stepper("প্রতি প্রশ্নে নম্বর", s.marks_each, 1, 20, (v) => { s.marks_each = v; changed(); })),
+      el("p", { className: "hint part-hint", textContent: "একই নম্বরের বিভিন্ন ধরনের প্রশ্ন একটি বিভাগে, এই ক্রমে। সব প্রশ্নই গোনা হবে।" }),
+      el("div", { className: "parts" }, ...partRows, addPart),
+    );
+  }
+
+  const orStepper = stepper("অথবা-সহ প্রশ্ন", s.or_questions, 0, s.count + s.extra, (v) => { s.or_questions = v; changed(); });
+  const clampOr = () => {
+    if (s.or_questions > s.count + s.extra) { s.or_questions = s.count + s.extra; orStepper.setValue(s.or_questions); }
+    orStepper.querySelector("input").max = s.count + s.extra;
+  };
+
 
   showCalc();
   return el("li", { className: "scheme-row scheme-row-edit" },
@@ -1412,7 +1481,7 @@ function paperOutline() {
     const wholeNumbers = s.kind === "long" && i === scheme.sections.length - 1 && scheme.sections.length > 1;
     for (let q = 1; q <= total; q++) {
       const number = wholeNumbers ? `${bn(longNumber++)}.` : `${bn(i + 1)}.${bn(q)}`;
-      nodes.push(ghostQuestion(number, s, i * 31 + q));
+      nodes.push(ghostQuestion(number, { ...s, kind: kindAt(s, q) }, i * 31 + q));
       if (q <= s.or_questions) {
         nodes.push(el("p", { className: "pa-or", textContent: "অথবা" }), ghostQuestion("", s, i * 31 + q + 17));
       }

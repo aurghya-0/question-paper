@@ -139,19 +139,45 @@ class Paper(BaseModel):
         return self
 
 
-class SectionSpec(BaseModel):
-    """One section of a teacher's own marks breakdown (the form's breakdown editor)."""
+SingleKind = Literal["mcq", "very_short", "short", "long"]
 
-    kind: Literal["mcq", "very_short", "short", "long"]
+
+class SectionPart(BaseModel):
+    """One question type inside a mixed section, e.g. 6 MCQs."""
+
+    kind: SingleKind
+    count: int = Field(ge=1, le=60)
+
+
+class SectionSpec(BaseModel):
+    """One section of a teacher's own marks breakdown (the form's breakdown editor).
+
+    kind "mixed" combines question types of the same marks in one section (e.g. 1-mark MCQs and very short
+    answers): `parts` lists them in order and `count` is their total. Mixed sections have no "answer any" extras
+    and no অথবা alternatives, so every question counts."""
+
+    kind: Literal["mcq", "very_short", "short", "long", "mixed"]
     marks_each: int = Field(ge=1, le=20)
     count: int = Field(ge=1, le=60, description="Questions that count towards the total")
     extra: int = Field(default=0, ge=0, le=10, description='Extra questions, so students "answer any <count>"')
     or_questions: int = Field(default=0, ge=0, le=60, description='How many questions get an "অথবা" alternative')
+    parts: list[SectionPart] | None = Field(default=None, max_length=4, description='Only for kind "mixed"')
 
     @model_validator(mode="after")
     def _check(self) -> "SectionSpec":
         if self.or_questions > self.count + self.extra:
             raise ValueError("or_questions cannot exceed the number of questions in the section")
+        if self.kind == "mixed":
+            if not self.parts or len(self.parts) < 2:
+                raise ValueError("A mixed section needs at least two question types")
+            if len({p.kind for p in self.parts}) != len(self.parts):
+                raise ValueError("Each question type can appear only once in a mixed section")
+            if sum(p.count for p in self.parts) != self.count:
+                raise ValueError("A mixed section's count must equal the sum of its parts")
+            if self.extra or self.or_questions:
+                raise ValueError('A mixed section cannot have "answer any" extras or অথবা alternatives')
+        elif self.parts:
+            raise ValueError('parts are only for kind "mixed"')
         return self
 
 

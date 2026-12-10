@@ -99,7 +99,10 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
    and cost 0, so it shows in history. `python -m app.manage bank-backfill` files papers already in R2
    (no chapter/difficulty tags for those).
 14. **Teachers can override the breakdown.** `GenerateRequest.blueprint` = list of `SectionSpec` (kind
-   mcq|very_short|short|long, marks_each, count, extra = "answer any count", or_questions); it must add up to
+   mcq|very_short|short|long|mixed, marks_each, count, extra = "answer any count", or_questions). A "mixed" section
+   combines 2-4 question types of the same marks in order (`parts`: kind + count, summing to count; no extras or
+   অথবা); the prompt asks for that order, `_order_mixed_sections` sorts the questions into it keeping the numbers,
+   and a wrong type count gets the one repair turn (the last try is kept with a warning); it must add up to
    full marks (after the semester rule sets them), max 5 sections / 80 questions. `boards.plan_for()` picks the
    teacher's plan or the default — use it everywhere a plan is needed (prompt and `_fit_to_blueprint`).
    `GET /api/blueprint` returns the default for the form's editor, so the form never computes its own.

@@ -1002,3 +1002,12 @@ a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .
 .syllabus-list > summary { cursor: pointer; color: var(--ink); min-height: 2.75rem; display: flex; align-items: center; width: max-content; }
 .syllabus-list > summary:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
 .syllabus-list ol { margin: 0 0 .5rem; padding-left: 1.5rem; color: var(--graphite); line-height: 1.6; }
+
+/* ---------- mixed sections in the breakdown editor ---------- */
+
+.part-hint { margin: .5rem 0 .25rem; }
+.parts { display: grid; gap: .5rem; }
+.part-row { padding: .5rem .75rem .25rem; border: 1px solid var(--rule); border-radius: .5rem; background: var(--paper); }
+.part-head { display: flex; align-items: center; gap: .75rem; }
+.part-head select { flex: 1; }
+.part-add { justify-self: start; min-height: 2.75rem; }
