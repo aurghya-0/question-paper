@@ -425,7 +425,7 @@ function restore() {
 
 document.addEventListener("change", (e) => {
   const t = e.target;
-  if (t.closest("#scheme-list")) return;  // the breakdown editor handles its own inputs
+  if (t.closest("#scheme-list") || t.closest("#bank")) return;  // the breakdown editor and the bank handle their own
   if (t.name === "class") { renderSubjects(); remember({ class: t.value }); applyExam(); }
   if (t.name === "subject") {
     const s = subjectInfo();
@@ -591,13 +591,15 @@ async function pollJob(job) {
 
 // ---------- views and accounts ----------
 
-const VIEWS = ["signin", "password-view", "admin", "history", "form", "working", "result"];
+const VIEWS = ["signin", "password-view", "admin", "history", "bank", "form", "working", "result"];
 let me = null;            // the signed-in user ({id, name, mobile, role, must_change_password}) or null
 let authRequired = true;  // from /api/session
 
 let formView = "form";     // which of form / working / result the "নতুন প্রশ্নপত্র" tab returns to
 
-const TAB_FOR_VIEW = { form: "tab-new", working: "tab-new", result: "tab-new", history: "open-history", admin: "open-admin" };
+const TAB_FOR_VIEW = {
+  form: "tab-new", working: "tab-new", result: "tab-new", history: "open-history", bank: "open-bank", admin: "open-admin",
+};
 
 function showView(id) {
   for (const v of VIEWS) $(v).hidden = v !== id;
@@ -610,7 +612,7 @@ function showView(id) {
   $("account").hidden = !me || id === "signin";
   $("account").open = false;
   $("open-admin").hidden = !me || me.role !== "admin";
-  for (const tabId of ["tab-new", "open-history", "open-admin"]) {
+  for (const tabId of ["tab-new", "open-history", "open-bank", "open-admin"]) {
     const active = TAB_FOR_VIEW[id] === tabId;
     $(tabId).classList.toggle("active", active);
     if (active) $(tabId).setAttribute("aria-current", "page"); else $(tabId).removeAttribute("aria-current");
@@ -965,7 +967,9 @@ function showResult(data) {
 
   const cost = data.cost;
   $("result-cost").hidden = !cost;
-  if (cost) {
+  if (cost && !cost.api_calls) {
+    $("result-cost").textContent = "প্রশ্নভাণ্ডার থেকে তৈরি, কোনো API খরচ নেই।";
+  } else if (cost) {
     $("result-cost").textContent =
       `আনুমানিক API খরচ: প্রায় ₹${bn(cost.inr.toFixed(2))} (US$${cost.usd.toFixed(3)})` +
       (cost.api_calls > 1 ? `, সংশোধনসহ ${bn(cost.api_calls)} বার অনুরোধ।` : "।");
@@ -1027,6 +1031,248 @@ $("again").addEventListener("click", () => {
   $("topic").focus();
   window.scrollTo({ top: 0 });
 });
+
+// ---------- প্রশ্নভাণ্ডার: the shared question bank ----------
+
+const GROUP_LABELS = { mcq: "MCQ", very_short: "অতি সংক্ষিপ্ত", short: "সংক্ষিপ্ত", long: "রচনাধর্মী" };
+const LEVEL_LABELS = { easy: "সহজ", medium: "মাঝারি", hard: "কঠিন" };
+const bankState = {
+  class_level: null, subject: null, semester: "", chapter: "", group: "", difficulty: "", q: "",
+  offset: 0, total: 0, pageSize: 30, request: 0,
+};
+const basket = new Map();   // question id -> question; all from one class + subject
+
+function openBank() {
+  showView("bank");
+  if (!$("bank-classes").childElementCount) {
+    $("bank-classes").replaceChildren(...meta.classes.map((c) => chip("bank-class", c.class_level, bn(c.class_level))));
+    $("basket-duration").replaceChildren(...DURATIONS.map((d) => new Option(durationLabel(d), d)));
+    const cls = Number(checked("class")) || null;
+    if (cls) { check("bank-class", cls); bankState.class_level = cls; renderBankSubjects(checked("subject")); }
+  }
+  if (bankState.class_level && bankState.subject) loadBank(true);
+}
+
+function renderBankSubjects(preferred) {
+  const entry = meta.classes.find((c) => c.class_level === bankState.class_level);
+  $("bank-subject-field").hidden = !entry;
+  if (!entry) return;
+  $("bank-subjects").replaceChildren(...entry.subjects.map((s) => chip("bank-subject", s.key, s.bn)));
+  const subject = entry.subjects.some((s) => s.key === preferred) ? preferred : null;
+  bankState.subject = subject;
+  if (subject) check("bank-subject", subject);
+  $("bank-semester-field").hidden = !entry.semesters.length;
+  $("bank-semester").replaceChildren(new Option("সব সেমিস্টার", ""),
+    ...entry.semesters.map((s) => new Option(s.label_bn, s.semester)));
+  bankState.semester = "";
+  $("bank-more-filters").hidden = !subject;
+}
+
+function resetBankFilters() {
+  Object.assign(bankState, { chapter: "", group: "", difficulty: "", q: "" });
+  $("bank-search").value = "";
+}
+
+function confirmBasketReset() {
+  if (!basket.size) return true;
+  if (!confirm("শ্রেণি বা বিষয় বদলালে বাছাই করা প্রশ্নগুলি মুছে যাবে। বদলাবেন?")) return false;
+  basket.clear();
+  updateBasket();
+  return true;
+}
+
+$("bank").addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.name === "bank-class") {
+    if (!confirmBasketReset()) { check("bank-class", bankState.class_level); return; }
+    bankState.class_level = Number(t.value);
+    resetBankFilters();
+    renderBankSubjects(bankState.subject);
+    $("bank-list").replaceChildren();
+    $("bank-count").textContent = bankState.subject ? "" : "এবার বিষয় বেছে নিন।";
+    if (bankState.subject) loadBank(true);
+  } else if (t.name === "bank-subject") {
+    if (!confirmBasketReset()) { check("bank-subject", bankState.subject); return; }
+    bankState.subject = t.value;
+    resetBankFilters();
+    $("bank-more-filters").hidden = false;
+    loadBank(true);
+  } else if (t.id === "bank-semester") {
+    bankState.semester = t.value; bankState.chapter = ""; loadBank(true);
+  } else if (t.id === "bank-chapter") {
+    bankState.chapter = t.value; loadBank(true);
+  } else if (t.name === "bank-group") {
+    bankState.group = t.value; loadBank(true);
+  } else if (t.name === "bank-level") {
+    bankState.difficulty = t.value; loadBank(true);
+  } else if (t.classList.contains("pick-input")) {
+    togglePick(Number(t.value), t.checked);
+  }
+});
+
+let searchTimer = null;
+$("bank-search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => { bankState.q = $("bank-search").value.trim(); loadBank(true); }, 350);
+});
+
+const bankResults = new Map();   // id -> question for everything currently listed
+
+async function loadBank(reset) {
+  if (!bankState.class_level || !bankState.subject) return;
+  if (reset) { bankState.offset = 0; bankResults.clear(); }
+  const ticket = ++bankState.request;
+  const params = new URLSearchParams({ class_level: bankState.class_level, subject: bankState.subject,
+    limit: bankState.pageSize, offset: bankState.offset });
+  for (const k of ["semester", "chapter", "group", "difficulty", "q"]) if (bankState[k]) params.set(k, bankState[k]);
+  $("bank-error").hidden = true;
+  let res, data;
+  try { ({ res, data } = await call(`/api/bank?${params}`)); } catch {
+    return showMessage($("bank-error"), "সার্ভারে পৌঁছানো যায়নি।");
+  }
+  if (ticket !== bankState.request) return;   // a newer search has started
+  if (handleAuthStatus(res)) return;
+  if (!res.ok) return showMessage($("bank-error"), "প্রশ্নগুলি আনা যায়নি।");
+
+  renderBankFacets(data.facets);
+  bankState.total = data.total;
+  bankState.offset += data.questions.length;
+  for (const q of data.questions) bankResults.set(q.id, q);
+  const cards = data.questions.map(bankCard);
+  if (reset) $("bank-list").replaceChildren(...cards); else $("bank-list").append(...cards);
+  $("bank-more").hidden = bankState.offset >= data.total;
+  $("bank-count").textContent = !data.facets.total
+    ? "এই শ্রেণি আর বিষয়ের প্রশ্ন এখনও ভাণ্ডারে নেই। প্রশ্নপত্র তৈরি হলে প্রশ্নগুলি এখানে জমা হবে।"
+    : data.total
+      ? `${bn(data.total)}টি প্রশ্ন${data.total < data.facets.total ? ` (মোট ${bn(data.facets.total)}টির মধ্যে)` : ""}।`
+      : "এই বাছাইয়ে কোনো প্রশ্ন নেই। ছাঁকনি একটু বদলে দেখুন।";
+}
+
+function renderBankFacets(f) {
+  const chapterSel = $("bank-chapter");
+  chapterSel.replaceChildren(new Option(`সব অধ্যায় (${bn(f.total)})`, ""),
+    ...f.chapters.map((c) => new Option(`${c.chapter || "অধ্যায় জানা নেই"} (${bn(c.count)})`, c.chapter)));
+  chapterSel.value = bankState.chapter;
+  $("bank-groups").replaceChildren(chip("bank-group", "", "সব"),
+    ...Object.entries(GROUP_LABELS).filter(([g]) => f.groups[g])
+      .map(([g, label]) => chip("bank-group", g, `${label} ${bn(f.groups[g])}`)));
+  check("bank-group", bankState.group);
+  $("bank-levels").replaceChildren(chip("bank-level", "", "সব"),
+    ...Object.entries(LEVEL_LABELS).filter(([d]) => f.difficulties[d])
+      .map(([d, label]) => chip("bank-level", d, `${label} ${bn(f.difficulties[d])}`)));
+  check("bank-level", bankState.difficulty);
+}
+
+function bankCard(q) {
+  const isBn = q.language === "bn";
+  const OPT = isBn ? ["ক", "খ", "গ", "ঘ"] : ["a", "b", "c", "d"];
+  const pick = el("label", { className: "chip pick" },
+    el("input", { type: "checkbox", className: "pick-input", value: q.id, checked: basket.has(q.id) }),
+    el("span", { textContent: "বাছাই" }));
+  pick.querySelector("input").setAttribute("aria-label", `প্রশ্ন বাছাই: ${q.text.slice(0, 60)}`);
+
+  const meta = [GROUP_LABELS[q.group] || q.type, LEVEL_LABELS[q.difficulty] || q.difficulty, `${bn(q.marks)} নম্বর`];
+  const body = el("div", { className: "bank-q-body", lang: q.language },
+    el("p", { className: "bank-chapter", textContent: q.chapter || "অধ্যায় জানা নেই" }),
+    el("p", { className: "bank-text", textContent: q.text }));
+  if (q.math) body.append(el("p", { className: "bank-math", textContent: q.math }));
+  if (q.options) {
+    body.append(el("div", { className: "bank-options" },
+      ...q.options.map((o, i) => el("span", { textContent: `(${OPT[i]}) ${o}` }))));
+  }
+  if (q.answer) {
+    body.append(el("details", { className: "bank-answer" },
+      el("summary", { textContent: "উত্তর" }), el("p", { textContent: q.answer })));
+  }
+  const footer = el("div", { className: "bank-q-foot" },
+    el("span", { className: "bank-meta", textContent: meta.join(", ") }), pick);
+  if (me?.role === "admin") {
+    const del = el("button", { type: "button", className: "link paper-delete", textContent: "ভাণ্ডার থেকে সরান" });
+    del.addEventListener("click", async () => {
+      if (!confirm("প্রশ্নটি ভাণ্ডার থেকে সরাবেন? যে প্রশ্নপত্রে এটি আছে সেগুলি বদলাবে না।")) return;
+      const { res, data } = await call(`/api/bank/${q.id}`, { method: "DELETE" });
+      if (handleAuthStatus(res)) return;
+      if (!res.ok) return showMessage($("bank-error"), data?.detail || "সরানো যায়নি।");
+      basket.delete(q.id);
+      updateBasket();
+      card.remove();
+    });
+    footer.append(del);
+  }
+  const card = el("li", { className: `bank-q${basket.has(q.id) ? " picked" : ""}` }, body, footer);
+  card.dataset.id = q.id;
+  return card;
+}
+
+function togglePick(id, on) {
+  const q = bankResults.get(id);
+  if (on && q) basket.set(id, q); else basket.delete(id);
+  document.querySelector(`.bank-q[data-id="${id}"]`)?.classList.toggle("picked", on);
+  updateBasket();
+}
+
+function basketMarks() { return [...basket.values()].reduce((n, q) => n + q.marks, 0); }
+
+function updateBasket() {
+  const n = basket.size;
+  $("basket").hidden = n === 0;
+  $("basket-error").hidden = true;
+  if (!n) { $("basket-options").hidden = true; $("basket-build").textContent = "প্রশ্নপত্র বানান"; return; }
+  const marks = basketMarks();
+  let text = `${bn(n)}টি প্রশ্ন বাছাই, মোট ${bn(marks)} নম্বর।`;
+  if (marks < 5) text += " প্রশ্নপত্রের জন্য অন্তত ৫ নম্বর লাগবে।";
+  if (marks > 100) text += " পূর্ণমান ১০০-র বেশি হতে পারে না।";
+  $("basket-summary").textContent = text;
+  $("basket-summary").dataset.status = marks < 5 || marks > 100 ? "bad" : "ok";
+  if ($("basket-options").hidden) $("basket-duration").value = defaultDuration(marks);
+}
+
+$("basket-clear").addEventListener("click", () => {
+  basket.clear();
+  for (const input of document.querySelectorAll(".pick-input")) input.checked = false;
+  for (const card of document.querySelectorAll(".bank-q.picked")) card.classList.remove("picked");
+  updateBasket();
+});
+
+$("basket-build").addEventListener("click", async () => {
+  if ($("basket-options").hidden) {   // first tap: show the options; second tap: build
+    $("basket-options").hidden = false;
+    $("basket-exam").value = $("basket-exam").value || $("exam").value;
+    check("basket-font", checked("font") || "sans");
+    $("basket-build").textContent = "এখনই প্রশ্নপত্র বানান";
+    return;
+  }
+  const marks = basketMarks();
+  if (marks < 5 || marks > 100) return showMessage($("basket-error"), "পূর্ণমান ৫ থেকে ১০০-র মধ্যে হতে হবে।");
+  $("basket-build").disabled = true;
+  try {
+    const { res, data } = await call("/api/bank/papers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        question_ids: [...basket.keys()],
+        duration_minutes: Number($("basket-duration").value),
+        exam_name: $("basket-exam").value.trim() || null,
+        school_name: $("school").value.trim() || null,
+        font: checked("basket-font"),
+        include_answer_key: $("basket-key").checked,
+      }),
+    });
+    if (handleAuthStatus(res)) return;
+    if (!res.ok) {
+      return showMessage($("basket-error"), typeof data?.detail === "string" ? data.detail : "প্রশ্নপত্র বানানো যায়নি।");
+    }
+    $("basket-clear").click();
+    showResult(data);
+  } catch {
+    showMessage($("basket-error"), "সার্ভারে পৌঁছানো যায়নি।");
+  } finally {
+    $("basket-build").disabled = false;
+  }
+});
+
+$("open-bank").addEventListener("click", openBank);
+$("bank-more").addEventListener("click", () => loadBank(false));
 
 // ---------- desktop: the question paper, drawn live (CSS hides it on phones) ----------
 

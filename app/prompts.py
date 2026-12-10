@@ -42,6 +42,10 @@ Format rules
   "3.1", ...; in the long-answer section number the questions as whole numbers continuing on ("4", "5", ...).
   An "or_question" repeats the number of its main question and must carry the same marks.
 - Fill-in-the-blank questions show the blank as ________ .
+- Tag every question (and every "or_question") for the school's question bank:
+  "chapter" = the chapter of the current WB board textbook it comes from, with the chapter's name exactly as the
+  textbook prints it, in the paper language (the same name every time for the same chapter);
+  "difficulty" = "easy", "medium" or "hard" for a student of this class. Mix difficulties across the paper.
 - Marks: the counted marks must add up exactly to full_marks. A section with "attempt" = N counts
   N × (marks per question), and all its questions must have equal marks. An "or_question" is not counted extra.
 - "general_instructions": 2-4 short, standard instructions in the paper language (e.g. that the numbers on the

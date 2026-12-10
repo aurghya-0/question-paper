@@ -9,14 +9,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from pydantic import BaseModel, Field
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from app import accounts, auth, backup, boards, db, jobs
+from app import accounts, auth, backup, bank, boards, db, jobs
 from app.config import get_settings
 from app.llm import factory
 from app.llm.base import GenerationError
-from app.models import GenerateRequest
+from app.models import GenerateRequest, Paper
 from app.pricing import estimate_cost
 from app.ratelimit import RateLimiter
 from app import storage as storage_mod
@@ -222,6 +223,12 @@ async def _run_job(job_id: str, job_path: Path, req: GenerateRequest, owner: int
     except Exception:
         logged = False
         log.exception("could not log paper %s", job_id)
+    if status["status"] == "done" and paper:
+        try:
+            added = await run_in_threadpool(bank.add_paper, job_id, owner, req.subject, paper)
+            log.info("job %s: %d new questions in the bank", job_id, added)
+        except Exception:
+            log.exception("could not add paper %s to the question bank", job_id)
     backup.mark_dirty()
 
     # Once the paper is safely in R2 and recorded, keep nothing on the server: status, reopening and downloads
@@ -389,3 +396,91 @@ def delete_paper(job_id: str, user: db.User | None = Depends(auth.current_user))
         db.mark_paper_deleted(job_id)
     log.info("paper %s deleted by %s", job_id, _owner_id(user))
     return {"deleted": True}
+
+
+# ---------- question bank ----------
+
+@app.get("/api/bank")
+def bank_search(class_level: int = Query(ge=5, le=12), subject: str = Query(max_length=40),
+                semester: int | None = None, chapter: str | None = Query(default=None, max_length=200),
+                group: str | None = Query(default=None, pattern="^(mcq|very_short|short|long)$"),
+                difficulty: str | None = Query(default=None, pattern="^(easy|medium|hard)$"),
+                q: str | None = Query(default=None, max_length=100),
+                limit: int = Query(default=30, ge=1, le=100), offset: int = Query(default=0, ge=0),
+                user: db.User | None = Depends(auth.current_user)):
+    """Shared question bank for all signed-in teachers: questions for one class and subject, with filters."""
+    questions, total = bank.search(class_level, subject, semester=semester, chapter=chapter, group=group,
+                                   difficulty=difficulty, text=q, limit=limit, offset=offset)
+    return {"questions": questions, "total": total, "facets": bank.facets(class_level, subject, semester)}
+
+
+@app.delete("/api/bank/{question_id}")
+def bank_delete(question_id: int, admin: db.User = Depends(auth.admin_user)):
+    """Admins remove a poor question from the bank (it stays in the papers it appeared in)."""
+    if not bank.delete(question_id):
+        raise HTTPException(404, "প্রশ্নটি পাওয়া যায়নি।")
+    backup.mark_dirty()
+    log.info("admin %s removed bank question %s", admin.id, question_id)
+    return {"deleted": True}
+
+
+class BankPaperRequest(BaseModel):
+    question_ids: list[int] = Field(min_length=1, max_length=bank.MAX_BUILD_QUESTIONS)
+    duration_minutes: int = Field(default=60, ge=15, le=240)
+    exam_name: str | None = Field(default=None, max_length=120)
+    school_name: str | None = Field(default=None, max_length=120)
+    font: str | None = Field(default=None, pattern="^(sans|serif)$")
+    include_answer_key: bool = True
+
+
+@app.post("/api/bank/papers")
+async def bank_build_paper(body: BankPaperRequest, user: db.User | None = Depends(auth.current_user)):
+    """Make a paper from chosen bank questions: no Claude call, so it's instant and free. Lands in history."""
+    ids = list(dict.fromkeys(body.question_ids))
+    questions = await run_in_threadpool(bank.get_many, ids)
+    if len(questions) != len(ids):
+        raise HTTPException(404, "কিছু প্রশ্ন আর প্রশ্নভাণ্ডারে নেই। তালিকাটি আবার খুলুন।")
+    if len({(q["class_level"], q["subject"], q["language"]) for q in questions}) != 1:
+        raise HTTPException(422, "একটি প্রশ্নপত্রের সব প্রশ্ন একই শ্রেণি, বিষয় আর ভাষার হতে হবে।")
+    total = sum(q["marks"] for q in questions)
+    if not 5 <= total <= 100:
+        raise HTTPException(422, f"বাছাই করা প্রশ্নের মোট নম্বর {total}; প্রশ্নপত্রের পূর্ণমান ৫ থেকে ১০০ হতে হবে।")
+    try:
+        paper = Paper.model_validate(bank.build_paper(
+            questions, duration_minutes=body.duration_minutes, exam_name=body.exam_name,
+            school_name=body.school_name, font=body.font))
+    except ValueError as e:
+        raise HTTPException(422, f"এই প্রশ্নগুলি দিয়ে প্রশ্নপত্র বানানো গেল না: {e}") from e
+
+    owner = user.id if user else None
+    job_id, job_path = jobs.new_job_dir()
+    modes = ("paper", "key") if body.include_answer_key else ("paper",)
+    try:
+        await run_in_threadpool(render_paper, paper, job_path, modes)
+    except RenderError as e:
+        shutil.rmtree(job_path, ignore_errors=True)
+        log.error("render failed for bank paper %s: %s", job_id, e)
+        raise HTTPException(500, "প্রশ্নপত্রের PDF বানানো যায়নি। আবার চেষ্টা করুন।") from e
+
+    result = _result_payload(job_id, paper.model_dump(mode="json"), {"usd": 0.0, "inr": 0.0, "api_calls": 0,
+                             "input_tokens": 0, "output_tokens": 0}, body.include_answer_key)
+    jobs.write_status(job_path, {"status": "done", "owner": owner, "created": time.time(), "finished": time.time(),
+                                 "result": result})
+    stored = False
+    storage = get_storage()
+    if storage is not None:
+        try:
+            title = f"class{paper.class_level}-{questions[0]['subject']}-bank-{time.strftime('%Y-%m-%d')}-{job_id[:6]}"
+            await run_in_threadpool(storage_mod.upload_job, storage, owner, job_id, job_path, title)
+            stored = True
+        except Exception:
+            log.exception("could not upload bank paper %s to R2", job_id)
+    await run_in_threadpool(lambda: db.log_paper(
+        job_id, owner, paper.class_level, questions[0]["subject"], paper.full_marks, paper.semester, "done", 0.0,
+        topic=paper.topic, scope="bank", language=paper.language, duration_minutes=paper.duration_minutes,
+        question_count=len(questions), has_key=body.include_answer_key, stored=stored))
+    backup.mark_dirty()
+    if stored:
+        await run_in_threadpool(shutil.rmtree, job_path, True)
+    log.info("bank paper %s built by %s from %d questions", job_id, owner, len(questions))
+    return {"job_id": job_id, "status": "done", "elapsed_seconds": 0, **result}

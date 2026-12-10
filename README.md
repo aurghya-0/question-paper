@@ -29,6 +29,9 @@ Claude for the questions, checks them, and returns a print-ready **question pape
 - **Mobile-first web form** in Bengali, styled like a WB answer script.
 - **Every paper kept.** With Cloudflare R2 configured, generated papers are stored in a private bucket; teachers
   reopen, view or delete them any time from **আমার প্রশ্নপত্র**.
+- **Shared question bank (প্রশ্নভাণ্ডার).** Every generated question is filed with its answer by class, subject,
+  chapter, difficulty, type and marks, for all teachers to browse and search. Tick questions to make a new paper
+  and answer key instantly, with no API cost. Admins can remove poor questions.
 - **Teacher accounts.** Teachers log in with their mobile number and a password. The admin adds teachers on the
   site, resets forgotten passwords, turns accounts off, and sees each teacher's paper count and API cost.
 - **Rate limits** per teacher and a **daily cap** to keep API spend in check.

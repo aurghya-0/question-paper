@@ -85,6 +85,15 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
    within `BACKUP_INTERVAL_MINUTES` of a change (`backup.mark_dirty()` after account changes and papers) and once at
    startup if none exist. `deploy.sh` restores the newest backup on a server whose database has no accounts.
    `python -m app.manage list-backups | backup-now | restore-backup [--key] [--force] | has-database`.
+17. **Shared question bank** (`app/bank.py`, table `bank_questions`). Every question (and অথবা alternative) of every
+   finished paper is filed with its answer, class, subject, semester, language, type, marks and the model's
+   `chapter` + `difficulty` tags (fields on `QuestionBody`, asked for in the system prompt), de-duplicated by a
+   normalised fingerprint. All signed-in teachers browse it (`GET /api/bank`, filters + facets); who wrote a
+   question is stored but never returned. Admins remove questions (`DELETE /api/bank/{id}`, soft delete).
+   `POST /api/bank/papers` builds a paper from chosen ids with no Claude call (one class/subject/language,
+   5-100 marks, laid out MCQ → very short → short → long), renders it, uploads it and logs it with scope "bank"
+   and cost 0, so it shows in history. `python -m app.manage bank-backfill` files papers already in R2
+   (no chapter/difficulty tags for those).
 14. **Teachers can override the breakdown.** `GenerateRequest.blueprint` = list of `SectionSpec` (kind
    mcq|very_short|short|long, marks_each, count, extra = "answer any count", or_questions); it must add up to
    full marks (after the semester rule sets them), max 5 sections / 80 questions. `boards.plan_for()` picks the

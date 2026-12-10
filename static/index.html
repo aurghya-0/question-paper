@@ -29,6 +29,7 @@
       <nav class="tabs" id="tabs" aria-label="পাতা">
         <button type="button" class="tab" id="tab-new">নতুন প্রশ্নপত্র</button>
         <button type="button" class="tab" id="open-history">আমার প্রশ্নপত্র</button>
+        <button type="button" class="tab" id="open-bank">প্রশ্নভাণ্ডার</button>
         <button type="button" class="tab" id="open-admin" hidden>শিক্ষক</button>
       </nav>
       <p class="lede">শ্রেণি, বিষয় আর অধ্যায় বেছে নিন। ছাপার উপযোগী প্রশ্নপত্র আর উত্তরসংকেত PDF হিসেবে পাবেন।</p>
@@ -238,6 +239,70 @@
       <div class="result-next">
         <button type="button" class="link" id="again">একই বিকল্পে আরেকটি তৈরি করুন</button>
         <button type="button" class="link" id="result-history">আমার সব প্রশ্নপত্র</button>
+      </div>
+    </section>
+
+    <section class="view bank" id="bank" hidden>
+      <h2>প্রশ্নভাণ্ডার</h2>
+      <p class="hint bank-intro">সব শিক্ষকের তৈরি প্রশ্নপত্রের প্রশ্ন, অধ্যায় আর কাঠিন্য অনুযায়ী সাজানো। প্রশ্ন বাছাই করে বিনা খরচে নতুন প্রশ্নপত্র বানাতে পারেন।</p>
+
+      <div class="bank-filters">
+        <fieldset class="field">
+          <legend>শ্রেণি</legend>
+          <div class="choices choices-class" id="bank-classes" role="radiogroup" aria-label="শ্রেণি"></div>
+        </fieldset>
+        <fieldset class="field" id="bank-subject-field" hidden>
+          <legend>বিষয়</legend>
+          <div class="choices" id="bank-subjects" role="radiogroup" aria-label="বিষয়"></div>
+        </fieldset>
+        <div class="bank-more-filters" id="bank-more-filters" hidden>
+          <label class="field" id="bank-semester-field" hidden>
+            <span>সেমিস্টার</span>
+            <select id="bank-semester"></select>
+          </label>
+          <label class="field">
+            <span>অধ্যায়</span>
+            <select id="bank-chapter"></select>
+          </label>
+          <fieldset class="field">
+            <legend>প্রশ্নের ধরন</legend>
+            <div class="choices choices-small" id="bank-groups" role="radiogroup" aria-label="প্রশ্নের ধরন"></div>
+          </fieldset>
+          <fieldset class="field">
+            <legend>কাঠিন্য</legend>
+            <div class="choices choices-small" id="bank-levels" role="radiogroup" aria-label="কাঠিন্য"></div>
+          </fieldset>
+          <label class="field">
+            <span>খুঁজুন</span>
+            <input id="bank-search" type="search" maxlength="100" placeholder="প্রশ্নের কোনো শব্দ লিখুন" autocomplete="off">
+          </label>
+        </div>
+      </div>
+
+      <p class="hint" id="bank-count"></p>
+      <p class="error" id="bank-error" role="alert" hidden></p>
+      <ul class="bank-list" id="bank-list"></ul>
+      <button type="button" class="btn btn-line btn-small" id="bank-more" hidden>আরও প্রশ্ন দেখুন</button>
+
+      <div class="basket" id="basket" hidden>
+        <p class="basket-summary" id="basket-summary" aria-live="polite"></p>
+        <div class="basket-options" id="basket-options" hidden>
+          <label class="inline-field"><span>সময়</span><select id="basket-duration"></select></label>
+          <label class="field"><span>পরীক্ষার নাম</span><input id="basket-exam" type="text" maxlength="120" placeholder="ঐচ্ছিক"></label>
+          <fieldset class="field">
+            <legend>ফন্ট</legend>
+            <div class="choices choices-small">
+              <label class="chip"><input type="radio" name="basket-font" value="sans" checked><span class="font-sans">নোটো স্যান্স</span></label>
+              <label class="chip"><input type="radio" name="basket-font" value="serif"><span class="font-serif">নোটো সেরিফ</span></label>
+            </div>
+          </fieldset>
+          <label class="check"><input id="basket-key" type="checkbox" checked><span>উত্তরসংকেতও তৈরি করুন</span></label>
+        </div>
+        <p class="error" id="basket-error" role="alert" hidden></p>
+        <div class="basket-actions">
+          <button type="button" class="link" id="basket-clear">বাছাই মুছুন</button>
+          <button type="button" class="btn btn-ink btn-small" id="basket-build">প্রশ্নপত্র বানান</button>
+        </div>
       </div>
     </section>
 

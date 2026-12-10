@@ -40,6 +40,9 @@ class QuestionBody(BaseModel):
     type: QuestionType
     options: list[str] | None = Field(default=None, description="MCQ only: exactly 4 options, no (a)/(ক) prefixes")
     answer: str | None = Field(default=None, description="Answer / marking hint for the answer key")
+    # For the question bank. Short descriptions on purpose: the schema sent to Claude must stay small.
+    chapter: str = Field(default="", description="Textbook chapter")
+    difficulty: Literal["easy", "medium", "hard"] = "medium"
 
     @model_validator(mode="after")
     def _check_options(self) -> "QuestionBody":

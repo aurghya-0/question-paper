@@ -933,3 +933,52 @@ a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .
 }
 
 [hidden] { display: none !important; }
+
+/* ---------- question bank ("প্রশ্নভাণ্ডার") ---------- */
+
+.bank-intro { margin-top: .25rem; }
+.choices-small .chip span { min-height: 2.75rem; padding: .25rem .75rem; font-size: .9375rem; }
+.bank-more-filters { display: grid; gap: 0 1.5rem; }
+.bank-more-filters select, .bank-more-filters input { width: 100%; }
+#bank-count { margin: 1rem 0 0; }
+
+.bank-list { list-style: none; margin: .75rem 0 1rem; padding: 0; display: grid; gap: .75rem; }
+.bank-q {
+  padding: .875rem 1rem .25rem;
+  background: var(--white);
+  border: 1.5px solid var(--rule);
+  border-radius: .625rem;
+}
+.bank-q.picked { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--ink); }
+.bank-chapter { margin: 0; font-size: .875rem; color: var(--pencil); }
+.bank-text { margin: .25rem 0 0; font-size: 1.0625rem; line-height: 1.6; white-space: pre-line; }
+.bank-math { margin: .25rem 0 0; font-family: ui-monospace, monospace; font-size: .9375rem; color: var(--graphite); }
+.bank-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .125rem 1rem; margin-top: .375rem; }
+.bank-answer { margin-top: .375rem; }
+.bank-answer > summary { cursor: pointer; color: var(--ink); min-height: 2.75rem; display: flex; align-items: center; width: max-content; }
+.bank-answer > summary:focus-visible { outline: 2px dashed var(--ink); outline-offset: 2px; }
+.bank-answer p { margin: 0 0 .5rem; color: var(--graphite); white-space: pre-line; }
+.bank-q-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; border-top: 1px solid var(--rule); margin-top: .5rem; }
+.bank-meta { font-size: .875rem; color: var(--pencil); margin-right: auto; }
+
+.basket {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -1rem;
+  padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1.5px solid var(--ink);
+  z-index: 5;
+}
+.basket-summary { margin: 0; font-weight: 600; }
+.basket-summary[data-status="bad"] { color: #A3212B; }
+.basket-options { margin-top: .5rem; }
+.basket-actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .5rem; }
+
+@media (min-width: 64rem) {
+  .bank-more-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bank-list { grid-template-columns: repeat(auto-fill, minmax(24rem, 1fr)); }
+  .basket { margin: 0; border-radius: .625rem .625rem 0 0; border: 1.5px solid var(--ink); border-bottom: 0; }
+  .basket-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; }
+  .basket-options[hidden] { display: none; }
+}

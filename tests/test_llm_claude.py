@@ -183,7 +183,7 @@ def test_font_choice_reaches_the_paper():
 def test_schema_sent_to_claude_stays_small():
     """Anthropic rejects structured-output schemas that are "too complex" (a 400). That happened once when the
     Paper schema grew a `font` field. Claude only writes instructions and sections; header facts come from the
-    request. Keep header fields out of the schema and its size under budget (was 3801 chars when this passed)."""
+    request. Keep header fields out of the schema and its size under budget (3801 chars; 4225 with the question-bank tags; the live API accepted both)."""
     import json as _json
 
     from app.llm.claude import PAPER_SCHEMA

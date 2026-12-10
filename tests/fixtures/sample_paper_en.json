@@ -19,21 +19,72 @@
       "attempt": null,
       "questions": [
         {
-          "number": "1.1", "text": "She ______ to school every day.", "math": null, "marks": 1, "type": "mcq",
-          "options": ["go", "goes", "going", "gone"], "answer": "goes", "or_question": null
+          "number": "1.1",
+          "text": "She ______ to school every day.",
+          "math": null,
+          "marks": 1,
+          "type": "mcq",
+          "options": [
+            "go",
+            "goes",
+            "going",
+            "gone"
+          ],
+          "answer": "goes",
+          "or_question": null,
+          "chapter": "Behaviour of Gases",
+          "difficulty": "easy"
         },
         {
-          "number": "1.2", "text": "The passive form of 'He wrote a letter' is:", "math": null, "marks": 1, "type": "mcq",
-          "options": ["A letter is written by him.", "A letter was written by him.", "A letter has been written by him.", "A letter had written by him."],
-          "answer": "A letter was written by him.", "or_question": null
+          "number": "1.2",
+          "text": "The passive form of 'He wrote a letter' is:",
+          "math": null,
+          "marks": 1,
+          "type": "mcq",
+          "options": [
+            "A letter is written by him.",
+            "A letter was written by him.",
+            "A letter has been written by him.",
+            "A letter had written by him."
+          ],
+          "answer": "A letter was written by him.",
+          "or_question": null,
+          "chapter": "Behaviour of Gases",
+          "difficulty": "medium"
         },
         {
-          "number": "1.3", "text": "By next year, they ______ the bridge.", "math": null, "marks": 1, "type": "mcq",
-          "options": ["will finish", "will have finished", "finished", "have finished"], "answer": "will have finished", "or_question": null
+          "number": "1.3",
+          "text": "By next year, they ______ the bridge.",
+          "math": null,
+          "marks": 1,
+          "type": "mcq",
+          "options": [
+            "will finish",
+            "will have finished",
+            "finished",
+            "have finished"
+          ],
+          "answer": "will have finished",
+          "or_question": null,
+          "chapter": "Behaviour of Gases",
+          "difficulty": "medium"
         },
         {
-          "number": "1.4", "text": "Which sentence is in the present perfect continuous tense?", "math": null, "marks": 1, "type": "mcq",
-          "options": ["I am reading.", "I have read.", "I have been reading.", "I had been reading."], "answer": "I have been reading.", "or_question": null
+          "number": "1.4",
+          "text": "Which sentence is in the present perfect continuous tense?",
+          "math": null,
+          "marks": 1,
+          "type": "mcq",
+          "options": [
+            "I am reading.",
+            "I have read.",
+            "I have been reading.",
+            "I had been reading."
+          ],
+          "answer": "I have been reading.",
+          "or_question": null,
+          "chapter": "Behaviour of Gases",
+          "difficulty": "hard"
         }
       ]
     },
@@ -42,11 +93,66 @@
       "instructions": "Do as directed.",
       "attempt": 4,
       "questions": [
-        { "number": "2.1", "text": "Change the voice: The boy kicked the ball.", "math": null, "marks": 2, "type": "short", "options": null, "answer": "The ball was kicked by the boy.", "or_question": null },
-        { "number": "2.2", "text": "Change the voice: Who taught you English?", "math": null, "marks": 2, "type": "short", "options": null, "answer": "By whom were you taught English?", "or_question": null },
-        { "number": "2.3", "text": "Fill in the blank with the correct form of the verb: The train ______ (leave) before we reached the station.", "math": null, "marks": 2, "type": "fill_blank", "options": null, "answer": "had left", "or_question": null },
-        { "number": "2.4", "text": "Write True or False: 'The work will be done' is in the active voice.", "math": null, "marks": 2, "type": "true_false", "options": null, "answer": "False", "or_question": null },
-        { "number": "2.5", "text": "Change the voice: Open the door.", "math": null, "marks": 2, "type": "short", "options": null, "answer": "Let the door be opened.", "or_question": null }
+        {
+          "number": "2.1",
+          "text": "Change the voice: The boy kicked the ball.",
+          "math": null,
+          "marks": 2,
+          "type": "short",
+          "options": null,
+          "answer": "The ball was kicked by the boy.",
+          "or_question": null,
+          "chapter": "Behaviour of Gases",
+          "difficulty": "easy"
+        },
+        {
+          "number": "2.2",
+          "text": "Change the voice: Who taught you English?",
+          "math": null,
+          "marks": 2,
+          "type": "short",
+          "options": null,
+          "answer": "By whom were you taught English?",
+          "or_question": null,
+          "chapter": "Behaviour of Gases",
+          "difficulty": "medium"
+        },
+        {
+          "number": "2.3",
+          "text": "Fill in the blank with the correct form of the verb: The train ______ (leave) before we reached the station.",
+          "math": null,
+          "marks": 2,
+          "type": "fill_blank",
+          "options": null,
+          "answer": "had left",
+          "or_question": null,
+          "chapter": "Behaviour of Gases",
+          "difficulty": "medium"
+        },
+        {
+          "number": "2.4",
+          "text": "Write True or False: 'The work will be done' is in the active voice.",
+          "math": null,
+          "marks": 2,
+          "type": "true_false",
+          "options": null,
+          "answer": "False",
+          "or_question": null,
+          "chapter": "Behaviour of Gases",
+          "difficulty": "hard"
+        },
+        {
+          "number": "2.5",
+          "text": "Change the voice: Open the door.",
+          "math": null,
+          "marks": 2,
+          "type": "short",
+          "options": null,
+          "answer": "Let the door be opened.",
+          "or_question": null,
+          "chapter": "Behaviour of Gases",
+          "difficulty": "easy"
+        }
       ]
     },
     {
@@ -55,12 +161,26 @@
       "attempt": null,
       "questions": [
         {
-          "number": "3", "text": "Write a short paragraph (about 80 words) describing your last summer vacation, using at least four different past tense forms. Underline the verbs.", "math": null, "marks": 8, "type": "long", "options": null,
+          "number": "3",
+          "text": "Write a short paragraph (about 80 words) describing your last summer vacation, using at least four different past tense forms. Underline the verbs.",
+          "math": null,
+          "marks": 8,
+          "type": "long",
+          "options": null,
           "answer": "Look for correct use of simple past, past continuous, past perfect and past perfect continuous.",
           "or_question": {
-            "number": "3", "text": "Rewrite the following news report in the passive voice wherever possible: 'The police arrested two men yesterday. They had stolen a car from the market. The court will hear the case next week.'", "math": null, "marks": 8, "type": "long", "options": null,
-            "answer": "Two men were arrested by the police yesterday. A car had been stolen by them from the market. The case will be heard by the court next week."
-          }
+            "number": "3",
+            "text": "Rewrite the following news report in the passive voice wherever possible: 'The police arrested two men yesterday. They had stolen a car from the market. The court will hear the case next week.'",
+            "math": null,
+            "marks": 8,
+            "type": "long",
+            "options": null,
+            "answer": "Two men were arrested by the police yesterday. A car had been stolen by them from the market. The case will be heard by the court next week.",
+            "chapter": "Chemical Calculations",
+            "difficulty": "medium"
+          },
+          "chapter": "Chemical Calculations",
+          "difficulty": "medium"
         }
       ]
     }

@@ -25,9 +25,16 @@
           "math": null,
           "marks": 1,
           "type": "mcq",
-          "options": ["দ্বিগুণ", "অর্ধেক", "চারগুণ", "অপরিবর্তিত"],
+          "options": [
+            "দ্বিগুণ",
+            "অর্ধেক",
+            "চারগুণ",
+            "অপরিবর্তিত"
+          ],
           "answer": "অর্ধেক",
-          "or_question": null
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "easy"
         },
         {
           "number": "1.2",
@@ -35,9 +42,16 @@
           "math": null,
           "marks": 1,
           "type": "mcq",
-          "options": ["0°C", "−273°C", "273 K", "−100°C"],
+          "options": [
+            "0°C",
+            "−273°C",
+            "273 K",
+            "−100°C"
+          ],
           "answer": "−273°C",
-          "or_question": null
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "medium"
         },
         {
           "number": "1.3",
@@ -45,9 +59,16 @@
           "math": null,
           "marks": 1,
           "type": "mcq",
-          "options": ["22.4 লিটার", "11.2 লিটার", "2.24 লিটার", "224 লিটার"],
+          "options": [
+            "22.4 লিটার",
+            "11.2 লিটার",
+            "2.24 লিটার",
+            "224 লিটার"
+          ],
           "answer": "22.4 লিটার",
-          "or_question": null
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "medium"
         },
         {
           "number": "1.4",
@@ -55,9 +76,16 @@
           "math": null,
           "marks": 1,
           "type": "mcq",
-          "options": ["আয়তন", "উষ্ণতা", "চাপ", "কোনোটিই নয়"],
+          "options": [
+            "আয়তন",
+            "উষ্ণতা",
+            "চাপ",
+            "কোনোটিই নয়"
+          ],
           "answer": "চাপ",
-          "or_question": null
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "hard"
         },
         {
           "number": "1.5",
@@ -65,9 +93,16 @@
           "math": null,
           "marks": 1,
           "type": "mcq",
-          "options": ["J mol⁻¹ K⁻¹", "J K⁻¹", "N m⁻²", "J mol⁻¹"],
+          "options": [
+            "J mol⁻¹ K⁻¹",
+            "J K⁻¹",
+            "N m⁻²",
+            "J mol⁻¹"
+          ],
           "answer": "J mol⁻¹ K⁻¹",
-          "or_question": null
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "easy"
         }
       ]
     },
@@ -79,44 +114,86 @@
         {
           "number": "2.1",
           "text": "বয়েলের সূত্রটি কোন বিজ্ঞানী প্রথম প্রকাশ করেন?",
-          "math": null, "marks": 1, "type": "very_short", "options": null,
-          "answer": "রবার্ট বয়েল (1662 খ্রিস্টাব্দ)", "or_question": null
+          "math": null,
+          "marks": 1,
+          "type": "very_short",
+          "options": null,
+          "answer": "রবার্ট বয়েল (1662 খ্রিস্টাব্দ)",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "medium"
         },
         {
           "number": "2.2",
           "text": "পরম স্কেলে 27°C উষ্ণতার মান কত?",
-          "math": null, "marks": 1, "type": "very_short", "options": null,
-          "answer": "300 K", "or_question": null
+          "math": null,
+          "marks": 1,
+          "type": "very_short",
+          "options": null,
+          "answer": "300 K",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "medium"
         },
         {
           "number": "2.3",
           "text": "আদর্শ গ্যাসের অণুগুলির মধ্যে আকর্ষণ বল ________।",
-          "math": null, "marks": 1, "type": "fill_blank", "options": null,
-          "answer": "শূন্য", "or_question": null
+          "math": null,
+          "marks": 1,
+          "type": "fill_blank",
+          "options": null,
+          "answer": "শূন্য",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "hard"
         },
         {
           "number": "2.4",
           "text": "সত্য না মিথ্যা লেখো: উষ্ণতা বাড়লে গ্যাস অণুর গড় গতিশক্তি কমে।",
-          "math": null, "marks": 1, "type": "true_false", "options": null,
-          "answer": "মিথ্যা", "or_question": null
+          "math": null,
+          "marks": 1,
+          "type": "true_false",
+          "options": null,
+          "answer": "মিথ্যা",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "easy"
         },
         {
           "number": "2.5",
           "text": "STP-র পুরো নাম কী?",
-          "math": null, "marks": 1, "type": "very_short", "options": null,
-          "answer": "Standard Temperature and Pressure (প্রমাণ উষ্ণতা ও চাপ)", "or_question": null
+          "math": null,
+          "marks": 1,
+          "type": "very_short",
+          "options": null,
+          "answer": "Standard Temperature and Pressure (প্রমাণ উষ্ণতা ও চাপ)",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "medium"
         },
         {
           "number": "2.6",
           "text": "অ্যাভোগাড্রো সংখ্যার মান কত?",
-          "math": null, "marks": 1, "type": "very_short", "options": null,
-          "answer": "6.022 × 10²³", "or_question": null
+          "math": null,
+          "marks": 1,
+          "type": "very_short",
+          "options": null,
+          "answer": "6.022 × 10²³",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "medium"
         },
         {
           "number": "2.7",
           "text": "কোন অবস্থায় বাস্তব গ্যাস আদর্শ গ্যাসের মতো আচরণ করে?",
-          "math": null, "marks": 1, "type": "very_short", "options": null,
-          "answer": "নিম্নচাপ ও উচ্চ উষ্ণতায়", "or_question": null
+          "math": null,
+          "marks": 1,
+          "type": "very_short",
+          "options": null,
+          "answer": "নিম্নচাপ ও উচ্চ উষ্ণতায়",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "hard"
         }
       ]
     },
@@ -128,39 +205,72 @@
         {
           "number": "3.1",
           "text": "বয়েলের সূত্রটি বিবৃত করো।",
-          "math": null, "marks": 2, "type": "short", "options": null,
+          "math": null,
+          "marks": 2,
+          "type": "short",
+          "options": null,
           "answer": "স্থির উষ্ণতায় নির্দিষ্ট ভরের গ্যাসের আয়তন চাপের ব্যস্তানুপাতিক।",
           "or_question": {
             "number": "3.1",
             "text": "চার্লসের সূত্রটি বিবৃত করো।",
-            "math": null, "marks": 2, "type": "short", "options": null,
-            "answer": "স্থির চাপে নির্দিষ্ট ভরের গ্যাসের আয়তন পরম উষ্ণতার সমানুপাতিক।"
-          }
+            "math": null,
+            "marks": 2,
+            "type": "short",
+            "options": null,
+            "answer": "স্থির চাপে নির্দিষ্ট ভরের গ্যাসের আয়তন পরম উষ্ণতার সমানুপাতিক।",
+            "chapter": "গ্যাসের আচরণ",
+            "difficulty": "medium"
+          },
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "easy"
         },
         {
           "number": "3.2",
           "text": "পরম শূন্য উষ্ণতা বলতে কী বোঝ?",
-          "math": null, "marks": 2, "type": "short", "options": null,
-          "answer": "যে তাত্ত্বিক উষ্ণতায় স্থির চাপে আদর্শ গ্যাসের আয়তন শূন্য হয় (−273°C)।", "or_question": null
+          "math": null,
+          "marks": 2,
+          "type": "short",
+          "options": null,
+          "answer": "যে তাত্ত্বিক উষ্ণতায় স্থির চাপে আদর্শ গ্যাসের আয়তন শূন্য হয় (−273°C)।",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "medium"
         },
         {
           "number": "3.3",
           "text": "আদর্শ গ্যাসের সমীকরণটি লেখো এবং প্রতিটি রাশির অর্থ বলো।",
           "math": "P V = n R T",
-          "marks": 2, "type": "short", "options": null,
-          "answer": "PV = nRT; P চাপ, V আয়তন, n মোল সংখ্যা, R সার্বজনীন গ্যাস ধ্রুবক, T পরম উষ্ণতা।", "or_question": null
+          "marks": 2,
+          "type": "short",
+          "options": null,
+          "answer": "PV = nRT; P চাপ, V আয়তন, n মোল সংখ্যা, R সার্বজনীন গ্যাস ধ্রুবক, T পরম উষ্ণতা।",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "hard"
         },
         {
           "number": "3.4",
           "text": "বাস্তব গ্যাস ও আদর্শ গ্যাসের দুটি পার্থক্য লেখো।",
-          "math": null, "marks": 2, "type": "short", "options": null,
-          "answer": "আদর্শ গ্যাসে অণুর আয়তন ও আন্তঃআণবিক আকর্ষণ নগণ্য; বাস্তব গ্যাসে তা নয়।", "or_question": null
+          "math": null,
+          "marks": 2,
+          "type": "short",
+          "options": null,
+          "answer": "আদর্শ গ্যাসে অণুর আয়তন ও আন্তঃআণবিক আকর্ষণ নগণ্য; বাস্তব গ্যাসে তা নয়।",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "easy"
         },
         {
           "number": "3.5",
           "text": "গ্যাসের চাপ সৃষ্টির কারণ গতীয় তত্ত্বের সাহায্যে ব্যাখ্যা করো।",
-          "math": null, "marks": 2, "type": "short", "options": null,
-          "answer": "অণুগুলি পাত্রের দেয়ালে অবিরত ধাক্কা দেয়; একক ক্ষেত্রফলে ভরবেগ পরিবর্তনের হারই চাপ।", "or_question": null
+          "math": null,
+          "marks": 2,
+          "type": "short",
+          "options": null,
+          "answer": "অণুগুলি পাত্রের দেয়ালে অবিরত ধাক্কা দেয়; একক ক্ষেত্রফলে ভরবেগ পরিবর্তনের হারই চাপ।",
+          "or_question": null,
+          "chapter": "গ্যাসের আচরণ",
+          "difficulty": "medium"
         }
       ]
     },
@@ -173,45 +283,81 @@
           "number": "4",
           "text": "27°C উষ্ণতায় ও 76 cm Hg চাপে কোনো গ্যাসের আয়তন 500 cm³। STP-তে গ্যাসটির আয়তন নির্ণয় করো।",
           "math": "(P_1 V_1) / T_1 = (P_2 V_2) / T_2",
-          "marks": 4, "type": "long", "options": null,
+          "marks": 4,
+          "type": "long",
+          "options": null,
           "answer": "V₂ = 500 × 273 / 300 ≈ 455 cm³",
           "or_question": {
             "number": "4",
             "text": "স্থির চাপে কোনো গ্যাসের উষ্ণতা 0°C থেকে 273°C করা হলে আয়তনের কী পরিবর্তন হবে, গণনা করে দেখাও।",
-            "math": null, "marks": 4, "type": "long", "options": null,
-            "answer": "V₂/V₁ = 546/273 = 2, আয়তন দ্বিগুণ হবে।"
-          }
+            "math": null,
+            "marks": 4,
+            "type": "long",
+            "options": null,
+            "answer": "V₂/V₁ = 546/273 = 2, আয়তন দ্বিগুণ হবে।",
+            "chapter": "রাসায়নিক গণনা",
+            "difficulty": "hard"
+          },
+          "chapter": "রাসায়নিক গণনা",
+          "difficulty": "medium"
         },
         {
           "number": "5",
           "text": "বয়েল ও চার্লসের সূত্র মিলিয়ে গ্যাসের সমন্বয় সূত্রটি প্রতিষ্ঠা করো।",
-          "math": null, "marks": 4, "type": "long", "options": null,
-          "answer": "PV ∝ T ⇒ PV/T = ধ্রুবক; দুই ধাপে (স্থির T ও স্থির P) প্রমাণ।", "or_question": null
+          "math": null,
+          "marks": 4,
+          "type": "long",
+          "options": null,
+          "answer": "PV ∝ T ⇒ PV/T = ধ্রুবক; দুই ধাপে (স্থির T ও স্থির P) প্রমাণ।",
+          "or_question": null,
+          "chapter": "রাসায়নিক গণনা",
+          "difficulty": "easy"
         },
         {
           "number": "6",
           "text": "গ্যাসের গতীয় তত্ত্বের চারটি স্বীকার্য লেখো।",
-          "math": null, "marks": 4, "type": "long", "options": null,
-          "answer": "অণুগুলি সতত গতিশীল; অণুর আয়তন নগণ্য; সংঘর্ষ স্থিতিস্থাপক; আন্তঃআণবিক বল নেই।", "or_question": null
+          "math": null,
+          "marks": 4,
+          "type": "long",
+          "options": null,
+          "answer": "অণুগুলি সতত গতিশীল; অণুর আয়তন নগণ্য; সংঘর্ষ স্থিতিস্থাপক; আন্তঃআণবিক বল নেই।",
+          "or_question": null,
+          "chapter": "রাসায়নিক গণনা",
+          "difficulty": "medium"
         },
         {
           "number": "7",
           "text": "STP-তে 4.4 g কার্বন ডাইঅক্সাইডের আয়তন কত হবে? (C = 12, O = 16)",
-          "math": null, "marks": 4, "type": "long", "options": null,
+          "math": null,
+          "marks": 4,
+          "type": "long",
+          "options": null,
           "answer": "মোল সংখ্যা = 4.4/44 = 0.1; আয়তন = 0.1 × 22.4 = 2.24 লিটার",
           "or_question": {
             "number": "7",
             "text": "STP-তে 11.2 লিটার অক্সিজেন গ্যাসের ভর ও অণুর সংখ্যা নির্ণয় করো। (O = 16)",
-            "math": null, "marks": 4, "type": "long", "options": null,
-            "answer": "0.5 মোল; ভর 16 g; অণু সংখ্যা 3.011 × 10²³"
-          }
+            "math": null,
+            "marks": 4,
+            "type": "long",
+            "options": null,
+            "answer": "0.5 মোল; ভর 16 g; অণু সংখ্যা 3.011 × 10²³",
+            "chapter": "রাসায়নিক গণনা",
+            "difficulty": "hard"
+          },
+          "chapter": "রাসায়নিক গণনা",
+          "difficulty": "medium"
         },
         {
           "number": "8",
           "text": "পরম স্কেল ও সেলসিয়াস স্কেলের সম্পর্কটি লেখো। কোনো গ্যাসের উষ্ণতা 100 K বাড়ালে সেলসিয়াস স্কেলে কত বাড়বে?",
           "math": "T = t + 273",
-          "marks": 4, "type": "long", "options": null,
-          "answer": "T = t + 273; 100°C বাড়বে (দুই স্কেলে এক ডিগ্রির মান সমান)।", "or_question": null
+          "marks": 4,
+          "type": "long",
+          "options": null,
+          "answer": "T = t + 273; 100°C বাড়বে (দুই স্কেলে এক ডিগ্রির মান সমান)।",
+          "or_question": null,
+          "chapter": "রাসায়নিক গণনা",
+          "difficulty": "easy"
         }
       ]
     }

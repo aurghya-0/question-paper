@@ -248,6 +248,9 @@ polling (`status: pending|done|failed`) in a later phase.
   R2 path tested with a fake store, the boto3 client offline, and (Dec 2026) end to end against a real bucket:
   upload with metadata, history, reopen after the local copy is gone, presigned PDF link, owner check, delete.
   Note: the R2 token must be "Object Read & Write" (a read-only token gives AccessDenied on upload).
+- **Question bank** (Dec 2026): questions are tagged with chapter and difficulty at generation time and filed in
+  `bank_questions`; teachers browse and build free papers from them. The tags made the Claude schema 4225 chars
+  (the live API accepted it).
 - **Sarvam dropped** (Dec 2026): `sarvam-105b` with JSON-schema output never reasoned (`reasoning_tokens=0`),
   missed mark totals, once ran out of tokens, and once returned "..." placeholders for every question.
   Content checks (no placeholders, distinct MCQ options, MCQ answer among options) were added as a result.

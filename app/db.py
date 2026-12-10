@@ -39,6 +39,27 @@ CREATE TABLE IF NOT EXISTS papers (
     cost_usd     REAL
 );
 CREATE INDEX IF NOT EXISTS papers_user ON papers(user_id, created_at);
+CREATE TABLE IF NOT EXISTS bank_questions (
+    id           INTEGER PRIMARY KEY,
+    fingerprint  TEXT NOT NULL UNIQUE,            -- same question twice is stored once
+    job_id       TEXT,                            -- source paper (never shown to teachers)
+    user_id      INTEGER,                         -- who generated it (never shown to teachers)
+    created_at   REAL NOT NULL,
+    class_level  INTEGER NOT NULL,
+    subject      TEXT NOT NULL,                   -- subject key from boards.py
+    semester     INTEGER,
+    language     TEXT NOT NULL,
+    chapter      TEXT NOT NULL DEFAULT '',
+    difficulty   TEXT NOT NULL DEFAULT 'medium',
+    type         TEXT NOT NULL,
+    marks        INTEGER NOT NULL,
+    text         TEXT NOT NULL,
+    math         TEXT,
+    options      TEXT,                            -- JSON list for MCQs
+    answer       TEXT,
+    deleted      INTEGER NOT NULL DEFAULT 0       -- removed by an admin
+);
+CREATE INDEX IF NOT EXISTS bank_filter ON bank_questions(class_level, subject, deleted, chapter, type);
 """
 
 # Columns added after the first release; init_db() adds any that an existing database lacks.

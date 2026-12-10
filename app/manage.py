@@ -7,6 +7,7 @@
     python -m app.manage list-backups | backup-now               # database backups in R2
     python -m app.manage restore-backup [--key K] [--force]      # newest backup unless --key; see app/backup.py
     python -m app.manage has-database                            # exit code 0 if the database has accounts
+    python -m app.manage bank-backfill                           # file papers already in R2 into the question bank
 
 create-admin reads the password from ADMIN_PASSWORD, or asks for it (twice) on a terminal, or reads one line from
 stdin. In Docker:  docker exec -it question-paper python -m app.manage create-admin --mobile ... --name ...
@@ -17,7 +18,9 @@ import getpass
 import os
 import sys
 
-from app import auth, backup, db
+import json
+
+from app import auth, backup, bank, db, storage as storage_mod
 from app.storage import get_storage
 
 
@@ -117,6 +120,26 @@ def restore_backup(args) -> None:
     print(f"Restored {key}. Accounts: {len(db.list_users_with_usage())}.")
 
 
+def bank_backfill(_args) -> None:
+    """File questions from papers stored in R2 before the bank existed (they have no chapter/difficulty tags)."""
+    storage = _storage_or_exit()
+    with db.connect() as c:
+        rows = c.execute("SELECT job_id, user_id, subject FROM papers "
+                         "WHERE status = 'done' AND stored = 1 AND deleted = 0").fetchall()
+    papers = added = 0
+    for r in rows:
+        try:
+            paper = json.loads(storage.read(storage_mod.object_key(r["user_id"], r["job_id"], "paper.json")))
+        except Exception as e:
+            print(f"skipped {r['job_id']}: {e}")
+            continue
+        papers += 1
+        added += bank.add_paper(r["job_id"], r["user_id"], r["subject"], paper)
+    print(f"Read {papers} stored papers; {added} new questions added to the bank.")
+    if added:
+        _backup_after_change()
+
+
 def main(argv: list[str] | None = None) -> None:
     db.init_db()
     ap = argparse.ArgumentParser(prog="python -m app.manage", description="Manage question-paper accounts")
@@ -137,6 +160,8 @@ def main(argv: list[str] | None = None) -> None:
     rb.add_argument("--key", help="a specific backup, as shown by list-backups")
     rb.add_argument("--force", action="store_true", help="replace a database that already has accounts")
     rb.set_defaults(func=restore_backup)
+    sub.add_parser("bank-backfill", help="add questions from papers already stored in R2 to the question bank"
+                   ).set_defaults(func=bank_backfill)
     args = ap.parse_args(argv)
     args.func(args)
 
