@@ -7,6 +7,7 @@ tests/fixtures/*.json and the prompt.
 import re
 from typing import Literal
 
+from app import diagrams
 from pydantic import BaseModel, Field, model_validator
 
 from app.boards import (
@@ -33,18 +34,19 @@ QuestionType = Literal["mcq", "very_short", "short", "long", "fill_blank", "true
 
 
 class QuestionBody(BaseModel):
-    """One question. Text is plain text (no markup); math goes in `math` as Typst math syntax."""
+    # One question. Text is plain text (no markup); math goes in `math` as Typst math syntax.
 
     number: str = Field(description='Display number, e.g. "1.1", "2", "5(ক)"')
     text: str
-    math: str | None = Field(default=None, description="Optional Typst math expression shown below the text")
+    math: str | None = Field(default=None, description="Typst math or null")
     marks: int = Field(ge=1, le=20)
     type: QuestionType
-    options: list[str] | None = Field(default=None, description="MCQ only: exactly 4 options, no (a)/(ক) prefixes")
-    answer: str | None = Field(default=None, description="Answer / marking hint for the answer key")
+    options: list[str] | None = Field(default=None, description="MCQ: 4 options, no prefixes")
+    answer: str | None = Field(default=None, description="For the answer key")
     # For the question bank. Short descriptions on purpose: the schema sent to Claude must stay small.
     chapter: str = Field(default="", description="Textbook chapter")
     difficulty: Literal["easy", "medium", "hard"] = "medium"
+    diagram: str | None = Field(default=None, description="Figure spec or null")
 
     @model_validator(mode="after")
     def _check_options(self) -> "QuestionBody":
@@ -53,6 +55,13 @@ class QuestionBody(BaseModel):
             raise ValueError(f"Question {n}: question text is empty or a placeholder")
         if self.answer is not None and _is_placeholder(self.answer, min_chars=1):
             raise ValueError(f"Question {n}: answer is empty or a placeholder")
+        if self.diagram is not None:
+            self.diagram = self.diagram.strip() or None
+        if self.diagram:
+            try:
+                diagrams.figure(self.diagram)
+            except diagrams.DiagramError as e:
+                raise ValueError(f"Question {n}: diagram {self.diagram!r}: {e}") from None
         if self.type == "mcq":
             if not self.options or len(self.options) != 4:
                 raise ValueError(f"Question {n}: MCQ needs exactly 4 options")
@@ -103,10 +112,11 @@ class Section(BaseModel):
         return sum(q.marks for q in self.questions)
 
 
+# The part of a paper the model writes: instructions and sections. This (not Paper) is the structured-output
+# schema sent to Claude; header facts are attached by the server (rule 6). Keep it small: Anthropic rejects schemas
+# that are "too complex". Docstrings and Field descriptions on these models go into that schema, so keep them short
+# (the system prompt explains the fields) and write longer notes as comments.
 class PaperContent(BaseModel):
-    """The part of a paper the model writes: instructions and sections. This (not Paper) is the structured-output
-    schema sent to Claude; header facts are attached by the server (rule 6). Keep it small: Anthropic rejects
-    schemas that are "too complex", and every header field added to the schema pushed it closer to that limit."""
 
     general_instructions: list[str] = Field(default_factory=list)
     sections: list[Section] = Field(min_length=1)

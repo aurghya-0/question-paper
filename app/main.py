@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from app import accounts, auth, backup, bank, boards, db, jobs, syllabus
+from app import accounts, auth, backup, bank, boards, db, diagrams, jobs, syllabus
 from app.config import get_settings
 from app.llm import factory
 from app.llm.base import GenerationError
@@ -277,6 +277,7 @@ async def _generate(req: GenerateRequest, job_id: str, job_path: Path) -> dict:
 
 
 def _result_payload(job_id: str, paper: dict, cost: dict | None, has_key: bool) -> dict:
+    paper = diagrams.attach_figures(paper)   # shapes for the web preview of questions with figures
     base = f"/api/papers/{job_id}"
     return {
         "model": get_settings().claude_model,

@@ -1,6 +1,8 @@
 """Prompts shared by every LLM provider. The system prompt is static so it can be cached."""
 
-from app import boards, syllabus
+from app import boards, diagrams, syllabus
+
+DIAGRAM_SUBJECTS = {"physics", "physical_science"}   # subjects whose papers may carry figures (app/diagrams.py)
 from app.models import GenerateRequest
 
 SYSTEM_PROMPT = """You are an experienced teacher and paper-setter for West Bengal school boards:
@@ -47,6 +49,7 @@ Format rules
   otherwise use the chapter's name as the current WB board textbook prints it, in the paper language (the same name
   every time for the same chapter);
   "difficulty" = "easy", "medium" or "hard" for a student of this class. Mix difficulties across the paper.
+- "diagram": null, unless the request describes figures and a question needs one.
 - Marks: the counted marks must add up exactly to full_marks. A section with "attempt" = N counts
   N × (marks per question), and all its questions must have equal marks. An "or_question" is not counted extra.
 - "general_instructions": 2-4 short, standard instructions in the paper language (e.g. that the numbers on the
@@ -112,6 +115,8 @@ def build_user_prompt(req: GenerateRequest, language: str) -> str:
             + (" (cover these):" if req.scope == "syllabus" else " (for the \"chapter\" tag):"),
             *[f"- {n}" for n in names],
         ]
+    if req.subject in DIAGRAM_SUBJECTS:
+        lines += ["", diagrams.PROMPT_HELP]
     plan = boards.plan_for(req.class_level, req.full_marks, language, req.semester, req.blueprint)
     lines += ["", boards.pattern_guidance(plan, req.full_marks)]
     if req.notes:

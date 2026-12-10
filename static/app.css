@@ -1067,3 +1067,8 @@ a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .
   .bank-table td.col-chapter::after, .bank-table td.col-type::after, .bank-table td.col-level::after { content: " · "; }
   .bank-table td.col-admin { display: inline-block; margin-left: .75rem; }
 }
+
+/* ---------- question figures (SVG of the shapes app/diagrams.py computes) ---------- */
+
+.q-figure { display: block; height: auto; margin: .5rem auto .25rem; color: #1F2328; overflow: visible; }
+.q-figure text { font-family: "Noto Sans", "Noto Sans Bengali", sans-serif; }

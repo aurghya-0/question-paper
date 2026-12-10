@@ -15,7 +15,27 @@ from app.models import PaperContent
 
 log = logging.getLogger(__name__)
 
-PAPER_SCHEMA = transform_schema(PaperContent)   # header facts come from the request, not the model
+def _all_required(schema):
+    """Mark every property required (the model writes null or the default itself) and drop defaults.
+
+    Structured outputs compile the schema into a grammar; each optional property roughly doubles part of it, and
+    past an internal size limit the API answers 400 "Schema is too complex" (documented limits: 24 optional and
+    16 union-typed parameters per request, plus that internal one). Required fields keep the grammar small.
+    Pydantic still fills its defaults when validating, so the models need no change."""
+    if isinstance(schema, dict):
+        if schema.get("type") == "object" and "properties" in schema:
+            schema["required"] = list(schema["properties"])
+        schema.pop("default", None)
+        for v in schema.values():
+            _all_required(v)
+    elif isinstance(schema, list):
+        for v in schema:
+            _all_required(v)
+    return schema
+
+
+# Header facts come from the request, not the model.
+PAPER_SCHEMA = _all_required(transform_schema(PaperContent))
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 

@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 from typing import Literal
 
+from app import diagrams
 from app.boards import BOARD_NAMES
 from app.config import Settings, get_settings
 from app.models import Paper
@@ -18,7 +19,7 @@ class RenderError(Exception):
 
 
 def _paper_data(paper: Paper, math_as_text: bool = False) -> dict:
-    data = paper.model_dump(mode="json")
+    data = diagrams.attach_figures(paper.model_dump(mode="json"))
     data["board_name"] = BOARD_NAMES[paper.board][paper.language]
     if math_as_text:
         # Fallback when an LLM-supplied math expression doesn't compile: show it as plain text.

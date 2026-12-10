@@ -98,6 +98,14 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
    5-100 marks, laid out MCQ → very short → short → long), renders it, uploads it and logs it with scope "bank"
    and cost 0, so it shows in history. `python -m app.manage bank-backfill` files papers already in R2
    (no chapter/difficulty tags for those).
+18. **Figures (`app/diagrams.py`): the model names a figure, the server draws it.** A question's `diagram` is one line,
+   e.g. `lens type=convex f=10 u=30 h=2 show=setup`; kinds: lens, mirror (ray diagrams from the lens/mirror formulas),
+   slab, prism (Snell's law in vector form), circuit (series parts with parallel groups), graph (points or y = k/x).
+   `figure(spec)` validates it (a bad spec fails `QuestionBody` and gets the repair turn) and returns plain shapes
+   (lines, polygons, circles, text) in a y-down frame; `attach_figures` adds `figure`/`figure_key` to paper.json
+   (render) and to result payloads; the template's `draw-figure` and app.js's `figureSvg` draw the same shapes.
+   `show=setup` questions get the full ray diagram in the answer key. The syntax is in the user prompt only for
+   `prompts.DIAGRAM_SUBJECTS` (physics, physical_science). Never let the model write Typst/SVG for figures.
 14. **Teachers can override the breakdown.** `GenerateRequest.blueprint` = list of `SectionSpec` (kind
    mcq|very_short|short|long|mixed, marks_each, count, extra = "answer any count", or_questions). A "mixed" section
    combines 2-4 question types of the same marks in order (`parts`: kind + count, summing to count; no extras or
@@ -110,8 +118,11 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
 ## Claude specifics
 - Model from `CLAUDE_MODEL` (default `claude-sonnet-5-5`), effort from `CLAUDE_EFFORT` (default `medium`).
 - Structured outputs via `output_config.format` with `transform_schema(PaperContent)` (instructions + sections only;
-  header facts are attached by the server). Anthropic answers 400 "Schema is too complex" if the schema grows:
-  never add header fields to it; `test_schema_sent_to_claude_stays_small` guards this. Streaming (`beta.messages.stream`).
+  header facts are attached by the server). Anthropic answers 400 "Schema is too complex" if the schema grows
+  (documented: 24 optional / 16 union-typed parameters per request, plus an internal grammar-size limit that optional
+  fields inflate most). So `claude._all_required` marks every field required, model docstrings/descriptions stay
+  short (they go into the schema; write notes as comments), and header fields stay out.
+  `test_schema_sent_to_claude_stays_small` guards this; after a schema change, check it against the live API. Streaming (`beta.messages.stream`).
 - Don't set `temperature`/`top_p`, don't use assistant prefill, don't send `thinking: {type: "disabled"}` (all 400
   on this model). Check `stop_reason` for `refusal` / `max_tokens` before reading content.
 - Server-side refusal fallback on (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`).

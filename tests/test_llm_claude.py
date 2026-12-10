@@ -189,15 +189,31 @@ def test_page_size_reaches_the_paper():
 
 
 def test_schema_sent_to_claude_stays_small():
-    """Anthropic rejects structured-output schemas that are "too complex" (a 400). That happened once when the
-    Paper schema grew a `font` field. Claude only writes instructions and sections; header facts come from the
-    request. Keep header fields out of the schema and its size under budget (3801 chars; 4225 with the question-bank tags; the live API accepted both)."""
+    """Anthropic rejects structured-output schemas that are "too complex" (a 400): it happened when the Paper schema
+    grew a `font` field and again with the question `diagram` field. Documented limits: 24 optional and 16
+    union-typed parameters per request, plus an internal grammar-size limit that optional fields inflate most.
+    So: header facts stay out (they come from the request), every field is required (claude._all_required), and
+    nullable fields stay few. With the diagram field: 4089 chars, 11 unions, all required - the live API accepted it."""
     import json as _json
 
     from app.llm.claude import PAPER_SCHEMA
 
     assert set(PAPER_SCHEMA["properties"]) == {"general_instructions", "sections"}
     text = _json.dumps(PAPER_SCHEMA)
-    for header_field in ("board", "class_level", "full_marks", "school_name", "semester", "font"):
+    for header_field in ("board", "class_level", "full_marks", "school_name", "semester", "font", "page_size"):
         assert f'"{header_field}"' not in text
-    assert len(text) < 4300, f"schema grew to {len(text)} chars; check it is still accepted by the API"
+
+    def objects(node):
+        if isinstance(node, dict):
+            if node.get("type") == "object" and "properties" in node:
+                yield node
+            for v in node.values():
+                yield from objects(v)
+        elif isinstance(node, list):
+            for v in node:
+                yield from objects(v)
+
+    for obj in objects(PAPER_SCHEMA):
+        assert set(obj["required"]) == set(obj["properties"]), "an optional field makes the grammar much bigger"
+    assert text.count('"anyOf"') <= 12, "union-typed (nullable) fields: the API allows 16; keep headroom"
+    assert len(text) < 4600, f"schema grew to {len(text)} chars; check it is still accepted by the API"

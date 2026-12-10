@@ -170,12 +170,64 @@
   )
 }
 
+// ---------- figures (shapes computed by app/diagrams.py; the model never draws) ----------
+
+#let draw-figure(fig) = {
+  let s = fig.cm * k * 1cm / fig.w
+  let pos(p) = (p.at(0) * s, p.at(1) * s)
+  let (bw, bh) = (6cm, 1cm)
+  box(width: fig.w * s, height: fig.h * s, {
+    for it in fig.items {
+      if it.t == "l" {
+        let st = (paint: black, thickness: it.s * k * 1pt, dash: if it.d == 1 { "dashed" } else { none })
+        for i in range(it.p.len() - 1) {
+          place(top + left, line(start: pos(it.p.at(i)), end: pos(it.p.at(i + 1)), stroke: st))
+        }
+      } else if it.t == "g" {
+        place(top + left, polygon(
+          fill: if it.f == 1 { black } else { none },
+          stroke: if it.f == 1 { none } else { 0.8pt * k },
+          ..it.p.map(pos),
+        ))
+      } else if it.t == "c" {
+        let (x, y) = pos(it.c)
+        place(top + left, dx: x - it.r * s, dy: y - it.r * s, circle(
+          radius: it.r * s, fill: if it.f == 1 { black } else { none }, stroke: 0.8pt * k))
+      } else if it.t == "x" {
+        let (x, y) = pos(it.p)
+        let body = text(pt(9), if it.n == 1 { num(it.s) } else { it.s })
+        let g = 2pt
+        let (dx, dy, al) = (
+          c: (x - bw / 2, y - bh / 2, center + horizon),
+          n: (x - bw / 2, y - bh - g, center + bottom),
+          s: (x - bw / 2, y + g, center + top),
+          e: (x + g, y - bh / 2, left + horizon),
+          w: (x - bw - g, y - bh / 2, right + horizon),
+          ne: (x + g, y - bh - g, left + bottom),
+          nw: (x - bw - g, y - bh - g, right + bottom),
+          se: (x + g, y + g, left + top),
+          sw: (x - bw - g, y + g, right + top),
+        ).at(it.a)
+        place(top + left, dx: dx, dy: dy, box(width: bw, height: bh, align(al, body)))
+      }
+    }
+  })
+}
+
+#let figure-block(q, key: "figure") = {
+  let fig = q.at(key, default: none)
+  if fig != none {
+    block(above: 0.8em, below: 0.6em, width: 100%, align(center, draw-figure(fig)))
+  }
+}
+
 #let question-body(q) = {
   q.text
   let m = opt-or-none(q, "math")
   if m != none {
     block(above: 0.7em, below: 0.5em, math.equation(block: true, numbering: none, eval(m, mode: "math")))
   }
+  figure-block(q)
   options-grid(q)
 }
 
@@ -236,7 +288,7 @@
   } else if a != none { a } else { L.no-answer }
   (
     strong(if prefix != none { prefix } else { q-label(q.number) }),
-    label,
+    { label; figure-block(q, key: "figure_key") },
   )
 }
 

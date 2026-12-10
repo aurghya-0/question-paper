@@ -248,6 +248,10 @@ polling (`status: pending|done|failed`) in a later phase.
   R2 path tested with a fake store, the boto3 client offline, and (Dec 2026) end to end against a real bucket:
   upload with metadata, history, reopen after the local copy is gone, presigned PDF link, owner check, delete.
   Note: the R2 token must be "Object Read & Write" (a read-only token gives AccessDenied on upload).
+- **Diagrams phase 1** (Dec 2026): lens, mirror, slab, prism, circuit, graph for Physics / Physical Science
+  (`app/diagrams.py`). Adding the `diagram` field tipped the schema over the API's complexity limit again; fixed by
+  making every schema field required. Next: phase 2 (mechanics: inclined plane, pulley, forces; maths geometry),
+  phase 3 (edit or upload a figure in the bank).
 - **Chapter lists** (Dec 2026): `app/syllabus/wbchse.json` from the 13 Council subject PDFs (2026/07 uploads; five were
   scans, read page by page); `wbbse.json` written from the textbooks (WBBSE publishes no syllabus PDF). Used by the
   form's chapter picker and the prompt. Open: a teacher should check the Class 5–8 lists and the Bengali unit names.

@@ -1168,6 +1168,59 @@ $("again").addEventListener("click", () => {
   window.scrollTo({ top: 0 });
 });
 
+// ---------- figures: the shapes app/diagrams.py computes, drawn as SVG (the PDF draws the same shapes) ----------
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const ANCHORS = {   // side of the point -> [text-anchor, dominant-baseline, dx, dy] in units
+  c: ["middle", "central", 0, 0], n: ["middle", "auto", 0, -0.12], s: ["middle", "hanging", 0, 0.12],
+  e: ["start", "central", 0.12, 0], w: ["end", "central", -0.12, 0],
+  ne: ["start", "auto", 0.12, -0.12], nw: ["end", "auto", -0.12, -0.12],
+  se: ["start", "hanging", 0.12, 0.12], sw: ["end", "hanging", -0.12, 0.12],
+};
+
+function figureSvg(fig, digits = String) {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${fig.w} ${fig.h}`);
+  svg.setAttribute("class", "q-figure");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "প্রশ্নের চিত্র");
+  svg.style.width = `min(100%, ${fig.cm * 2.2}rem)`;
+  const unit = fig.w / (fig.cm / 2.54 * 72);          // SVG units per pt at the printed width
+  const make = (tag, attrs) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+    svg.append(node);
+    return node;
+  };
+  for (const it of fig.items) {
+    if (it.t === "l") {
+      make("polyline", {
+        points: it.p.map((p) => p.join(",")).join(" "), fill: "none", stroke: "currentColor",
+        "stroke-width": it.s * unit, "stroke-dasharray": it.d ? `${4 * unit} ${3 * unit}` : "none",
+        "stroke-linejoin": "round",
+      });
+    } else if (it.t === "g") {
+      make("polygon", {
+        points: it.p.map((p) => p.join(",")).join(" "),
+        fill: it.f ? "currentColor" : "none", stroke: it.f ? "none" : "currentColor", "stroke-width": 0.8 * unit,
+      });
+    } else if (it.t === "c") {
+      make("circle", {
+        cx: it.c[0], cy: it.c[1], r: it.r,
+        fill: it.f ? "currentColor" : "none", stroke: "currentColor", "stroke-width": 0.8 * unit,
+      });
+    } else if (it.t === "x") {
+      const [anchor, baseline, dx, dy] = ANCHORS[it.a] || ANCHORS.c;
+      const text = make("text", {
+        x: it.p[0] + dx, y: it.p[1] + dy, "text-anchor": anchor, "dominant-baseline": baseline,
+        "font-size": 9 * unit, fill: "currentColor",
+      });
+      text.textContent = it.n ? digits(it.s) : it.s;
+    }
+  }
+  return svg;
+}
+
 // ---------- প্রশ্নভাণ্ডার: the shared question bank ----------
 
 const GROUP_LABELS = { mcq: "MCQ", very_short: "অতি সংক্ষিপ্ত", short: "সংক্ষিপ্ত", long: "রচনাধর্মী" };
@@ -1315,6 +1368,7 @@ function bankRow(q, n) {
   const body = el("td", { className: "col-q", lang: q.language },
     el("p", { className: "bank-text", textContent: q.text }));
   if (q.math) body.append(el("p", { className: "bank-math", textContent: q.math }));
+  if (q.figure) body.append(figureSvg(q.figure, isBn ? bn : String));
   if (q.options) {
     body.append(el("div", { className: "bank-options" },
       ...q.options.map((o, i) => el("span", { textContent: `(${OPT[i]}) ${o}` }))));
@@ -1596,6 +1650,7 @@ function paperFromResult(p) {
 function realQuestion(q, number, num, OPT) {
   const body = el("div", { className: "pa-body" }, el("p", { className: "pa-text", textContent: q.text }));
   if (q.math) body.append(el("p", { className: "pa-math", textContent: q.math }));
+  if (q.figure) body.append(figureSvg(q.figure, num));
   if (q.options) {
     body.append(el("div", { className: "pa-options" },
       ...q.options.map((o, i) => el("span", { textContent: `(${OPT[i]}) ${o}` }))));

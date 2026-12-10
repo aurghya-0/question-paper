@@ -63,6 +63,11 @@ CREATE INDEX IF NOT EXISTS bank_filter ON bank_questions(class_level, subject, d
 """
 
 # Columns added after the first release; init_db() adds any that an existing database lacks.
+# Columns added to bank_questions after it was first created (in-place migration in init_db).
+BANK_COLUMNS = {
+    "diagram": "TEXT",   # figure spec (app/diagrams.py), drawn again wherever the question is shown
+}
+
 PAPER_COLUMNS = {
     "topic": "TEXT",
     "scope": "TEXT",
@@ -119,6 +124,10 @@ def init_db() -> None:
         for name, decl in PAPER_COLUMNS.items():
             if name not in have:
                 c.execute(f"ALTER TABLE papers ADD COLUMN {name} {decl}")
+        have = {row["name"] for row in c.execute("PRAGMA table_info(bank_questions)")}
+        for name, decl in BANK_COLUMNS.items():
+            if name not in have:
+                c.execute(f"ALTER TABLE bank_questions ADD COLUMN {name} {decl}")
 
 
 def _user(row: sqlite3.Row | None) -> User | None:

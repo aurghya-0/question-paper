@@ -10,7 +10,7 @@ import json
 import re
 import time
 
-from app import boards, db
+from app import boards, db, diagrams
 
 # Question types grouped the way a paper is laid out: MCQ, very short, short, long.
 TYPE_GROUPS = [
@@ -38,7 +38,7 @@ _SPACES = re.compile(r"\s+")
 def _fingerprint(class_level: int, subject: str, language: str, q: dict) -> str:
     norm = lambda s: _SPACES.sub(" ", (s or "").strip()).lower()   # noqa: E731
     parts = [str(class_level), subject, language, q["type"], norm(q["text"]), norm(q.get("math") or ""),
-             "|".join(norm(o) for o in (q.get("options") or []))]
+             "|".join(norm(o) for o in (q.get("options") or [])), norm(q.get("diagram") or "")]
     return hashlib.sha1("\x1f".join(parts).encode()).hexdigest()
 
 
@@ -56,14 +56,14 @@ def add_paper(job_id: str, user_id: int | None, subject: str, paper: dict) -> in
         for q in rows:
             cur = c.execute(
                 "INSERT OR IGNORE INTO bank_questions (fingerprint, job_id, user_id, created_at, class_level, subject, "
-                "semester, language, chapter, difficulty, type, marks, text, math, options, answer) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "semester, language, chapter, difficulty, type, marks, text, math, options, answer, diagram) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     _fingerprint(paper["class_level"], subject, paper["language"], q), job_id, user_id, now,
                     paper["class_level"], subject, paper.get("semester"), paper["language"],
                     (q.get("chapter") or "").strip(), q.get("difficulty") or "medium", q["type"], q["marks"],
                     q["text"], q.get("math"), json.dumps(q["options"], ensure_ascii=False) if q.get("options") else None,
-                    q.get("answer"),
+                    q.get("answer"), q.get("diagram"),
                 ),
             )
             added += cur.rowcount
@@ -78,8 +78,18 @@ def _public(row) -> dict:
         "type": row["type"], "group": GROUP_OF.get(row["type"], "short"), "marks": row["marks"],
         "text": row["text"], "math": row["math"],
         "options": json.loads(row["options"]) if row["options"] else None, "answer": row["answer"],
-        "created_at": row["created_at"],
+        "diagram": row["diagram"], "figure": _figure(row["diagram"]), "created_at": row["created_at"],
     }
+
+
+def _figure(spec: str | None) -> dict | None:
+    """Shapes for the web page (the question with its full figure, as in the answer key)."""
+    if not spec:
+        return None
+    try:
+        return diagrams.figure(spec)
+    except diagrams.DiagramError:
+        return None
 
 
 def _where(class_level: int, subject: str, semester: int | None = None, chapter: str | None = None,
@@ -191,7 +201,7 @@ def build_paper(questions: list[dict], *, duration_minutes: int, exam_name: str 
                 number = f"{i + 1}.{j}"
             items.append({
                 "number": number, "text": q["text"], "math": q["math"], "marks": q["marks"], "type": q["type"],
-                "options": q["options"], "answer": q["answer"], "chapter": q["chapter"],
+                "options": q["options"], "answer": q["answer"], "chapter": q["chapter"], "diagram": q["diagram"],
                 "difficulty": q["difficulty"], "or_question": None,
             })
         sections.append({"title": titles[i], "instructions": GROUP_INSTRUCTIONS[language][group], "attempt": None,

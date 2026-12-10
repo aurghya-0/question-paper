@@ -204,7 +204,7 @@
       "questions": [
         {
           "number": "3.1",
-          "text": "বয়েলের সূত্রটি বিবৃত করো।",
+          "text": "বয়েলের সূত্রটি বিবৃত করো। চিত্রের লেখচিত্রটি কোন রাশির সঙ্গে কোন রাশির সম্পর্ক দেখায়?",
           "math": null,
           "marks": 2,
           "type": "short",
@@ -222,7 +222,8 @@
             "difficulty": "medium"
           },
           "chapter": "গ্যাসের আচরণ",
-          "difficulty": "easy"
+          "difficulty": "easy",
+          "diagram": "graph x=V_(cm³) y=P_(atm) k=12 xmax=6"
         },
         {
           "number": "3.2",
