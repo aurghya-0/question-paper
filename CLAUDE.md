@@ -113,7 +113,11 @@ python -m app.manage create-admin --mobile 98XXXXXXXX --name "Name"   # or reset
    mcq|very_short|short|long|mixed, marks_each, count, extra = "answer any count", or_questions). A "mixed" section
    combines 2-4 question types of the same marks in order (`parts`: kind + count, summing to count; no extras or
    অথবা); the prompt asks for that order, `_order_mixed_sections` sorts the questions into it keeping the numbers,
-   and a wrong type count gets the one repair turn (the last try is kept with a warning); it must add up to
+   and a wrong type count gets the one repair turn (the last try is kept with a warning). **Split questions:**
+   `SectionSpec.splits` = [{marks: [1,2,2] or [] for "any split", count}] on short/long sections; a split question
+   has `parts` (text, marks, answer; plain required fields, schema-safe), its `text` is the stem and `marks` the
+   total (validated); the template prints (ক)(খ)… rows with their own marks and per-part answers in the key;
+   `boards.split_problems` holds the model to the chosen counts with the same one-repair rule. It must add up to
    full marks (after the semester rule sets them), max 5 sections / 80 questions. `boards.plan_for()` picks the
    teacher's plan or the default — use it everywhere a plan is needed (prompt and `_fit_to_blueprint`).
    `GET /api/blueprint` returns the default for the form's editor, so the form never computes its own.

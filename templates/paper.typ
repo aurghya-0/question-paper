@@ -234,13 +234,25 @@
 // "4" -> "৪."   but "1.1" / "5(ক)" are printed as-is (no trailing dot).
 #let q-label(n) = if n.match(regex("^[0-9]+$")) != none { num(n) + "." } else { num(n) }
 
-#let question-row(q, number: true) = grid(
-  columns: (2.6em, 1fr, 2em),
-  column-gutter: 0.4em,
-  if number { strong(q-label(q.number)) } else { [] },
-  question-body(q),
-  align(right, num(q.marks)),
-)
+// A split question prints its stem, then one row per part, (ক) (খ) … each with its own marks on the right.
+#let question-parts(q) = q.at("parts", default: ()).enumerate().map(((i, part)) => (
+  [],
+  grid(columns: (2.2em, 1fr), column-gutter: 0.2em, [(#L.opt.at(i))], part.text),
+  align(right, num(part.marks)),
+)).flatten()
+
+#let question-row(q, number: true) = {
+  let parts = q.at("parts", default: ())
+  grid(
+    columns: (2.6em, 1fr, 2em),
+    column-gutter: 0.4em,
+    row-gutter: 0.55em,
+    if number { strong(q-label(q.number)) } else { [] },
+    question-body(q),
+    if parts.len() > 0 { [] } else { align(right, num(q.marks)) },
+    ..question-parts(q),
+  )
+}
 
 #let question(q) = block(breakable: false, above: 1em, below: 1em, {
   question-row(q)
@@ -286,6 +298,18 @@
     let i = q.options.position(o => o == a)
     "(" + L.opt.at(i) + ") " + a
   } else if a != none { a } else { L.no-answer }
+  let parts = q.at("parts", default: ())
+  if parts.len() > 0 {
+    // A split question: one answer per part, labelled like the paper; an overall answer (rare) comes first.
+    let lines = parts.enumerate().map(((i, part)) => grid(
+      columns: (2.2em, 1fr), column-gutter: 0.2em, [(#L.opt.at(i))],
+      if part.answer.trim() != "" { part.answer } else { L.no-answer },
+    ))
+    label = {
+      if a != none { a; linebreak() }
+      stack(spacing: 0.5em, ..lines)
+    }
+  }
   (
     strong(if prefix != none { prefix } else { q-label(q.number) }),
     { label; figure-block(q, key: "figure_key") },

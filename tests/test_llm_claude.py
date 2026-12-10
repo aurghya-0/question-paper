@@ -193,7 +193,8 @@ def test_schema_sent_to_claude_stays_small():
     grew a `font` field and again with the question `diagram` field. Documented limits: 24 optional and 16
     union-typed parameters per request, plus an internal grammar-size limit that optional fields inflate most.
     So: header facts stay out (they come from the request), every field is required (claude._all_required), and
-    nullable fields stay few. With the diagram field: 4089 chars, 11 unions, all required - the live API accepted it."""
+    nullable fields stay few. With the diagram field: 4089 chars, 11 unions; with question parts: 4650 chars,
+    11 unions (parts hold only required, non-null fields); all required - the live API accepted both."""
     import json as _json
 
     from app.llm.claude import PAPER_SCHEMA
@@ -216,4 +217,4 @@ def test_schema_sent_to_claude_stays_small():
     for obj in objects(PAPER_SCHEMA):
         assert set(obj["required"]) == set(obj["properties"]), "an optional field makes the grammar much bigger"
     assert text.count('"anyOf"') <= 12, "union-typed (nullable) fields: the API allows 16; keep headroom"
-    assert len(text) < 4600, f"schema grew to {len(text)} chars; check it is still accepted by the API"
+    assert len(text) < 5000, f"schema grew to {len(text)} chars; check it is still accepted by the API"

@@ -122,11 +122,13 @@ class QuestionGenerator(ABC):
                 raise
             paper = Paper.model_validate(data)
         # The teacher asked for an exact mix of question types in a section: hold the model to it (one repair).
-        problems = boards.mixed_part_problems(plan, data.get("sections") or [])
+        # Likewise the split questions the teacher chose (how many, and the parts' marks).
+        problems = boards.mixed_part_problems(plan, data.get("sections") or []) + \
+            boards.split_problems(plan, data.get("sections") or [])
         if problems:
             if strict:
-                raise ValueError("Question types in a mixed section: " + "; ".join(problems))
-            log.warning("kept paper with an inexact mixed section: %s", "; ".join(problems))
+                raise ValueError("The paper does not follow the requested breakdown: " + "; ".join(problems))
+            log.warning("kept paper that does not follow the breakdown exactly: %s", "; ".join(problems))
         return paper
 
 

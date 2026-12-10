@@ -22,6 +22,8 @@ Claude for the questions, checks them, and returns a print-ready **question pape
   circuits, graphs, inclined planes, pulleys, force diagrams, springs and projectiles; for Mathematics, triangles,
   circle theorems, solids and points on the coordinate plane. Claude only names the figure and its values; the server computes the geometry, so rays meet where the
   formulas say. "Draw the ray diagram" questions show the set-up, and the answer key shows the full diagram.
+- **Split questions:** a long question in marked parts, e.g. ৫ = ২ + ৩ or ১ + ২ + ২. Teachers choose in the marks
+  breakdown how many questions of a section are split and how (or let the paper decide), with answers per part.
 - **Three paper sizes:** A4, or B5 and A5 with smaller text and margins to save paper.
 - **Two paper fonts:** Noto Sans Bengali (clean) or Noto Serif Bengali (textbook look), both shipped with the app.
 - **Editable marks breakdown.** The form shows the paper's sections like a marks column (বিভাগ - ক … ১ × ৭ = ৭);

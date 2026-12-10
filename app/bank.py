@@ -38,7 +38,8 @@ _SPACES = re.compile(r"\s+")
 def _fingerprint(class_level: int, subject: str, language: str, q: dict) -> str:
     norm = lambda s: _SPACES.sub(" ", (s or "").strip()).lower()   # noqa: E731
     parts = [str(class_level), subject, language, q["type"], norm(q["text"]), norm(q.get("math") or ""),
-             "|".join(norm(o) for o in (q.get("options") or [])), norm(q.get("diagram") or "")]
+             "|".join(norm(o) for o in (q.get("options") or [])), norm(q.get("diagram") or ""),
+             "|".join(f"{p.get('marks')}:{norm(p.get('text'))}" for p in (q.get("parts") or []))]
     return hashlib.sha1("\x1f".join(parts).encode()).hexdigest()
 
 
@@ -56,14 +57,15 @@ def add_paper(job_id: str, user_id: int | None, subject: str, paper: dict) -> in
         for q in rows:
             cur = c.execute(
                 "INSERT OR IGNORE INTO bank_questions (fingerprint, job_id, user_id, created_at, class_level, subject, "
-                "semester, language, chapter, difficulty, type, marks, text, math, options, answer, diagram) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "semester, language, chapter, difficulty, type, marks, text, math, options, answer, diagram, parts) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     _fingerprint(paper["class_level"], subject, paper["language"], q), job_id, user_id, now,
                     paper["class_level"], subject, paper.get("semester"), paper["language"],
                     (q.get("chapter") or "").strip(), q.get("difficulty") or "medium", q["type"], q["marks"],
                     q["text"], q.get("math"), json.dumps(q["options"], ensure_ascii=False) if q.get("options") else None,
                     q.get("answer"), q.get("diagram"),
+                    json.dumps(q["parts"], ensure_ascii=False) if q.get("parts") else None,
                 ),
             )
             added += cur.rowcount
@@ -79,6 +81,7 @@ def _public(row) -> dict:
         "text": row["text"], "math": row["math"],
         "options": json.loads(row["options"]) if row["options"] else None, "answer": row["answer"],
         "diagram": row["diagram"], "figure": _figure(row["diagram"]), "created_at": row["created_at"],
+        "parts": json.loads(row["parts"]) if row["parts"] else [],
     }
 
 
@@ -202,6 +205,7 @@ def build_paper(questions: list[dict], *, duration_minutes: int, exam_name: str 
             items.append({
                 "number": number, "text": q["text"], "math": q["math"], "marks": q["marks"], "type": q["type"],
                 "options": q["options"], "answer": q["answer"], "chapter": q["chapter"], "diagram": q["diagram"],
+                "parts": q["parts"],
                 "difficulty": q["difficulty"], "or_question": None,
             })
         sections.append({"title": titles[i], "instructions": GROUP_INSTRUCTIONS[language][group], "attempt": None,

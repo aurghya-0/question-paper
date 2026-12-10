@@ -211,7 +211,48 @@ function sectionSummary(s) {
   let text = kindLabel(s.kind);
   if (s.extra) text += `, ${bn(s.count + s.extra)}টির মধ্যে যে-কোনো ${bn(s.count)}টি`;
   if (s.or_questions) text += `, ${bn(s.or_questions)}টিতে অথবা`;
+  const split = (s.splits || []).reduce((n, sp) => n + sp.count, 0);
+  if (split) text += `, ${bn(split)}টি ভাগ করা`;
   return text;
+}
+
+// ----- split questions: a question in (ক), (খ)… parts, e.g. 5 = 2 + 3 -----
+
+const SPLITTABLE = new Set(["short", "long"]);
+const PART_LABELS_BN = ["ক", "খ", "গ", "ঘ"];
+
+/** Ways to split `marks` into 2-3 parts of at least 1 mark, smallest parts first (5 -> 1+4, 2+3, 1+1+3, 1+2+2). */
+function splitPatterns(marks) {
+  const out = [];
+  for (let a = 1; a <= marks - a; a++) out.push([a, marks - a]);
+  for (let a = 1; a <= marks; a++) {
+    for (let b = a; a + b + b <= marks; b++) out.push([a, b, marks - a - b]);
+  }
+  return out.slice(0, 12);
+}
+
+const patternLabel = (marks) => (marks.length ? marks.map(bn).join(" + ") : "যে-কোনো ভাগ");
+
+/** Drop splits that no longer fit after the section's type or marks changed. Returns true if anything changed. */
+function tidySplits(s) {
+  if (!s.splits) return false;
+  const before = JSON.stringify(s.splits);
+  if (!SPLITTABLE.has(s.kind) || s.marks_each < 2) delete s.splits;
+  else {
+    s.splits = s.splits.filter((sp) => !sp.marks.length || sp.marks.reduce((a, b) => a + b, 0) === s.marks_each);
+    if (!s.splits.length) delete s.splits;
+  }
+  return JSON.stringify(s.splits) !== before;
+}
+
+/** The part marks of each question in a section, in order ([] = whole), as the generator will be asked. */
+function splitLayout(s) {
+  const out = [];
+  for (const sp of s.splits || []) {
+    const marks = sp.marks.length ? sp.marks : [Math.floor(s.marks_each / 2), Math.ceil(s.marks_each / 2)];
+    for (let k = 0; k < sp.count; k++) out.push(marks);
+  }
+  return out;
 }
 
 function renderScheme() {
@@ -288,6 +329,7 @@ function editRow(s, i) {
       delete s.parts;
     }
     s.kind = next;
+    tidySplits(s);
     changed();
     renderScheme();   // the row's controls change shape
     $("scheme-list").querySelectorAll(".scheme-kind")[i]?.focus();
@@ -354,12 +396,65 @@ function editRow(s, i) {
       el("span", { className: "scheme-title", textContent: `বিভাগ - ${SECTION_LETTERS[i]}` }), calc, remove),
     kindSelect,
     el("div", { className: "stepper-grid" },
-      stepper("প্রতি প্রশ্নে নম্বর", s.marks_each, 1, 20, (v) => { s.marks_each = v; changed(); }),
+      stepper("প্রতি প্রশ্নে নম্বর", s.marks_each, 1, 20, (v) => {
+        s.marks_each = v;
+        changed();
+        if (tidySplits(s)) { saveScheme(); renderScheme(); }
+      }),
       stepper("গোনা হবে কয়টি প্রশ্ন", s.count, 1, 60, (v) => { s.count = v; clampOr(); changed(); }),
       stepper("বাড়তি প্রশ্ন (যে-কোনো)", s.extra, 0, 10, (v) => { s.extra = v; clampOr(); changed(); }),
       orStepper,
     ),
+    splitEditor(s, i, changed),
   );
+}
+
+/** "ভাগ করা প্রশ্ন": how many questions of a short/long section are split, and how (e.g. ২টি প্রশ্ন ১ + ২ + ২). */
+function splitEditor(s, i, changed) {
+  const box = el("div", { className: "splits" });
+  if (!SPLITTABLE.has(s.kind) || s.marks_each < 2) return box;
+  const room = () => s.count + s.extra;
+  const used = () => (s.splits || []).reduce((n, sp) => n + sp.count, 0);
+  const rows = (s.splits || []).map((sp, j) => {
+    const select = el("select", { className: "split-pattern" },
+      new Option("যে-কোনো ভাগ (প্রশ্ন অনুযায়ী)", "", false, !sp.marks.length),
+      ...splitPatterns(s.marks_each).map((m) => new Option(patternLabel(m), m.join(","), false, m.join(",") === sp.marks.join(","))));
+    select.setAttribute("aria-label", `বিভাগ - ${SECTION_LETTERS[i]}: কীভাবে ভাগ হবে`);
+    select.addEventListener("change", () => {
+      sp.marks = select.value ? select.value.split(",").map(Number) : [];
+      changed();
+    });
+    const drop = el("button", { type: "button", className: "link scheme-remove", textContent: "বাদ দিন" });
+    drop.setAttribute("aria-label", `বিভাগ - ${SECTION_LETTERS[i]}: এই ভাগ বাদ দিন`);
+    drop.addEventListener("click", () => {
+      s.splits.splice(j, 1);
+      if (!s.splits.length) delete s.splits;
+      changed();
+      renderScheme();
+    });
+    return el("div", { className: "part-row" },
+      el("div", { className: "part-head" }, select, drop),
+      stepper("কয়টি প্রশ্ন", sp.count, 1, room(), (v) => {
+        sp.count = Math.min(v, room() - (used() - sp.count));
+        changed();
+      }));
+  });
+  const add = el("button", { type: "button", className: "link part-add", textContent: "+ ভাগ করা প্রশ্ন যোগ করুন" });
+  add.hidden = used() >= room() || (s.splits || []).length >= 4;
+  add.addEventListener("click", () => {
+    // The most even split: 4 -> 2+2, 5 -> 1+2+2, 6 -> 2+2+2.
+    const want = s.marks_each >= 5 ? 3 : 2;
+    const spread = (m) => Math.max(...m) - Math.min(...m);
+    const first = splitPatterns(s.marks_each).filter((m) => m.length === want)
+      .sort((a, b) => spread(a) - spread(b))[0] || [];
+    (s.splits ||= []).push({ marks: first, count: 1 });
+    changed();
+    renderScheme();
+  });
+  box.append(
+    el("p", { className: "hint part-hint", textContent: `একটি প্রশ্নকে (ক), (খ)… অংশে ভাগ করুন, যেমন ${bn(5)} = ${bn(2)} + ${bn(3)}।` }),
+    ...rows, add);
+  return box;
 }
 
 function updateTotal() {
@@ -1369,13 +1464,22 @@ function bankRow(q, n) {
     el("p", { className: "bank-text", textContent: q.text }));
   if (q.math) body.append(el("p", { className: "bank-math", textContent: q.math }));
   if (q.figure) body.append(figureSvg(q.figure, isBn ? bn : String));
+  if (q.parts?.length) {
+    body.append(el("ol", { className: "bank-parts" }, ...q.parts.map((part, k) => el("li", {},
+      el("span", { className: "pa-pl", textContent: `(${OPT[k]})` }),
+      el("span", { textContent: part.text }),
+      el("span", { className: "bank-part-m", textContent: isBn ? bn(part.marks) : String(part.marks) })))));
+  }
   if (q.options) {
     body.append(el("div", { className: "bank-options" },
       ...q.options.map((o, i) => el("span", { textContent: `(${OPT[i]}) ${o}` }))));
   }
-  if (q.answer) {
+  const partAnswers = (q.parts || []).filter((part) => part.answer)
+    .map((part) => `(${OPT[q.parts.indexOf(part)]}) ${part.answer}`);
+  const answer = [q.answer, ...partAnswers].filter(Boolean).join("\n");
+  if (answer) {
     body.append(el("details", { className: "bank-answer" },
-      el("summary", { textContent: "উত্তর দেখুন" }), el("p", { textContent: q.answer })));
+      el("summary", { textContent: "উত্তর দেখুন" }), el("p", { textContent: answer })));
   }
   const cell = (className, label, text) => {
     const td = el("td", { className, textContent: text });
@@ -1589,8 +1693,14 @@ function paperOutline() {
       `${bn(s.marks_each)} × ${bn(s.count)} = ${bn(s.marks_each * s.count)}`,
       s.extra ? `যে-কোনো ${bn(s.count)}টি প্রশ্নের উত্তর দাও।` : null));
     const wholeNumbers = s.kind === "long" && i === scheme.sections.length - 1 && scheme.sections.length > 1;
+    const layout = splitLayout(s);
     for (let q = 1; q <= total; q++) {
       const number = wholeNumbers ? `${bn(longNumber++)}.` : `${bn(i + 1)}.${bn(q)}`;
+      const split = layout[q - 1];
+      if (split) {
+        nodes.push(ghostSplit(number, s, split, i * 31 + q));
+        continue;
+      }
       nodes.push(ghostQuestion(number, { ...s, kind: kindAt(s, q) }, i * 31 + q));
       if (q <= s.or_questions) {
         nodes.push(el("p", { className: "pa-or", textContent: "অথবা" }), ghostQuestion("", s, i * 31 + q + 17));
@@ -1613,6 +1723,19 @@ function ghostQuestion(number, s, seed) {
   return el("div", { className: "pa-q" },
     el("span", { className: "pa-n", textContent: number }), body,
     el("span", { className: "pa-m", textContent: bn(s.marks_each) }));
+}
+
+function ghostSplit(number, s, marks, seed) {
+  const stem = el("div", { className: "pa-q" },
+    el("span", { className: "pa-n", textContent: number }),
+    el("div", { className: "pa-body" }, el("span", { className: "ghost", style: `width:${40 + (seed * 13) % 30}%` })),
+    el("span", { className: "pa-m" }));
+  const parts = marks.map((m, k) => el("div", { className: "pa-q pa-part" },
+    el("span", { className: "pa-n" }),
+    el("div", { className: "pa-body" }, el("span", { className: "pa-pl", textContent: `(${PART_LABELS_BN[k]})` }),
+      el("span", { className: "ghost", style: `width:${50 + ((seed + k) * 29) % 40}%` })),
+    el("span", { className: "pa-m", textContent: bn(m) })));
+  return el("div", { className: "pa-group" }, stem, ...parts);
 }
 
 /** The finished paper with its real questions. */
@@ -1655,9 +1778,17 @@ function realQuestion(q, number, num, OPT) {
     body.append(el("div", { className: "pa-options" },
       ...q.options.map((o, i) => el("span", { textContent: `(${OPT[i]}) ${o}` }))));
   }
-  return el("div", { className: "pa-q" },
+  const parts = q.parts || [];
+  const main = el("div", { className: "pa-q" },
     el("span", { className: "pa-n", textContent: number }), body,
-    el("span", { className: "pa-m", textContent: num(q.marks) }));
+    el("span", { className: "pa-m", textContent: parts.length ? "" : num(q.marks) }));
+  if (!parts.length) return main;
+  const labels = OPT;   // (ক)(খ)… in Bengali papers, (a)(b)… in English ones, like the options
+  return el("div", { className: "pa-group" }, main, ...parts.map((part, k) => el("div", { className: "pa-q pa-part" },
+    el("span", { className: "pa-n" }),
+    el("div", { className: "pa-body" }, el("span", { className: "pa-pl", textContent: `(${labels[k]})` }),
+      el("span", { textContent: part.text })),
+    el("span", { className: "pa-m", textContent: num(part.marks) }))));
 }
 
 for (const id of ["school", "exam"]) $(id).addEventListener("input", renderPaperPreview);

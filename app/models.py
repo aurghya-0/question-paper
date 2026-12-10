@@ -33,6 +33,18 @@ PageSize = Literal["a4", "a5", "b5"]
 QuestionType = Literal["mcq", "very_short", "short", "long", "fill_blank", "true_false", "match"]
 
 
+class QuestionPart(BaseModel):
+    # One marked part of a split question, printed (ক)/(খ)/(গ) or (a)/(b)/(c) by the template. Plain fields only
+    # (nothing nullable) to keep the Claude schema small.
+    text: str
+    marks: int = Field(ge=1, le=20)
+    answer: str = ""
+
+
+MIN_PARTS, MAX_PARTS = 2, 4
+SPLITTABLE_TYPES = {"short", "long"}
+
+
 class QuestionBody(BaseModel):
     # One question. Text is plain text (no markup); math goes in `math` as Typst math syntax.
 
@@ -47,6 +59,8 @@ class QuestionBody(BaseModel):
     chapter: str = Field(default="", description="Textbook chapter")
     difficulty: Literal["easy", "medium", "hard"] = "medium"
     diagram: str | None = Field(default=None, description="Figure spec or null")
+    # A split question: its marked parts (empty when whole). `text` is then the stem (may be short), `marks` the total.
+    parts: list[QuestionPart] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _check_options(self) -> "QuestionBody":
@@ -62,6 +76,17 @@ class QuestionBody(BaseModel):
                 diagrams.figure(self.diagram)
             except diagrams.DiagramError as e:
                 raise ValueError(f"Question {n}: diagram {self.diagram!r}: {e}") from None
+        if self.parts:
+            if self.type not in SPLITTABLE_TYPES:
+                raise ValueError(f"Question {n}: only short and long questions can be split into parts")
+            if not MIN_PARTS <= len(self.parts) <= MAX_PARTS:
+                raise ValueError(f"Question {n}: a split question has {MIN_PARTS}-{MAX_PARTS} parts")
+            if sum(p.marks for p in self.parts) != self.marks:
+                raise ValueError(f"Question {n}: its parts' marks ({'+'.join(str(p.marks) for p in self.parts)}) "
+                                 f"must add up to the question's marks ({self.marks})")
+            for i, part in enumerate(self.parts, start=1):
+                if _is_placeholder(part.text, min_chars=3):
+                    raise ValueError(f"Question {n}: part {i} text is empty or a placeholder")
         if self.type == "mcq":
             if not self.options or len(self.options) != 4:
                 raise ValueError(f"Question {n}: MCQ needs exactly 4 options")
@@ -162,6 +187,14 @@ class SectionPart(BaseModel):
     count: int = Field(ge=1, le=60)
 
 
+class SplitSpec(BaseModel):
+    """How some questions of a section are split into marked parts: e.g. marks [1, 2, 2], count 2. An empty `marks`
+    list means "split any way" (2-3 parts, the model chooses)."""
+
+    marks: list[int] = Field(default_factory=list, max_length=MAX_PARTS)
+    count: int = Field(ge=1, le=60)
+
+
 class SectionSpec(BaseModel):
     """One section of a teacher's own marks breakdown (the form's breakdown editor).
 
@@ -175,6 +208,8 @@ class SectionSpec(BaseModel):
     extra: int = Field(default=0, ge=0, le=10, description='Extra questions, so students "answer any <count>"')
     or_questions: int = Field(default=0, ge=0, le=60, description='How many questions get an "অথবা" alternative')
     parts: list[SectionPart] | None = Field(default=None, max_length=4, description='Only for kind "mixed"')
+    splits: list[SplitSpec] | None = Field(default=None, max_length=4,
+                                           description="Short/long sections: how many questions are split into parts")
 
     @model_validator(mode="after")
     def _check(self) -> "SectionSpec":
@@ -191,6 +226,18 @@ class SectionSpec(BaseModel):
                 raise ValueError('A mixed section cannot have "answer any" extras or অথবা alternatives')
         elif self.parts:
             raise ValueError('parts are only for kind "mixed"')
+        if self.splits:
+            if self.kind not in SPLITTABLE_TYPES:
+                raise ValueError("Only short and long sections can have split questions")
+            if self.marks_each < 2:
+                raise ValueError("A split question needs at least 2 marks")
+            for sp in self.splits:
+                if sp.marks and (not MIN_PARTS <= len(sp.marks) <= MAX_PARTS or min(sp.marks) < 1
+                                 or sum(sp.marks) != self.marks_each):
+                    raise ValueError(f"Split {'+'.join(map(str, sp.marks))} must have {MIN_PARTS}-{MAX_PARTS} parts "
+                                     f"adding up to {self.marks_each}")
+            if sum(sp.count for sp in self.splits) > self.count + self.extra:
+                raise ValueError("More split questions than questions in the section")
         return self
 
 

@@ -1072,3 +1072,15 @@ a.link { color: var(--ink); text-decoration: underline; text-underline-offset: .
 
 .q-figure { display: block; height: auto; margin: .5rem auto .25rem; color: #1F2328; overflow: visible; }
 .q-figure text { font-family: "Noto Sans", "Noto Sans Bengali", sans-serif; }
+
+/* ---------- split questions: (ক) (খ) parts ---------- */
+
+.splits { display: grid; gap: .5rem; margin-top: .25rem; }
+.splits:empty { display: none; }
+.pa-group { display: block; }
+.pa-part .pa-body { display: flex; gap: .5rem; align-items: baseline; }
+.pa-part { margin-top: .125rem; }
+.pa-pl { flex: none; min-width: 2em; }
+.bank-parts { list-style: none; margin: .25rem 0 0; padding: 0; display: grid; gap: .125rem; }
+.bank-parts li { display: grid; grid-template-columns: 2.25em 1fr auto; gap: .25rem; line-height: 1.5; }
+.bank-part-m { color: var(--pencil); font-variant-numeric: tabular-nums; }

@@ -269,7 +269,7 @@ polling (`status: pending|done|failed`) in a later phase.
 - Fonts: template prefers **Noto Serif Bengali**, falls back to Windows' **Nirmala UI**. Noto must be added to
   `fonts/` before deploying to Linux (no Bengali system font there).
 
-## 12a. Planned: split questions (not built yet)
+## 12a. Split questions (built Dec 2026, as planned below)
 
 A long or short question made of marked parts, as in WB papers: a 5-mark question as 2+3 or 1+2+2, printed
 

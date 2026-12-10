@@ -50,6 +50,7 @@ Format rules
   every time for the same chapter);
   "difficulty" = "easy", "medium" or "hard" for a student of this class. Mix difficulties across the paper.
 - "diagram": null, unless the request describes figures and a question needs one.
+- "parts": [] (a whole question), unless the blueprint asks to split questions into marked parts.
 - Bengali text is written entirely in Bengali script: never Latin letters inside a Bengali word (জ্যা, not জya).
 - Marks: the counted marks must add up exactly to full_marks. A section with "attempt" = N counts
   N × (marks per question), and all its questions must have equal marks. An "or_question" is not counted extra.

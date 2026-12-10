@@ -121,6 +121,7 @@ class SectionPlan:
     or_questions: int = 0
     kind_key: str = "short"  # one of QUESTION_KINDS or "mixed", shown in the form's breakdown editor
     parts: tuple[tuple[str, int], ...] = ()  # mixed sections: (kind key, count) in order
+    splits: tuple[tuple[tuple[int, ...], int], ...] = ()  # split questions: (part marks or () = any split, count)
 
     @property
     def total(self) -> int:
@@ -246,9 +247,29 @@ def plan_from_specs(specs, language: str) -> list[SectionPlan]:
             desc = "a mix of " + " and ".join(f"{n} {QUESTION_KINDS[k][0]}" for k, n in parts)
             plans.append(SectionPlan(titles[i], desc, s.marks_each, s.count, 0, 0, "mixed", parts))
         else:
+            splits = tuple((tuple(sp.marks), sp.count) for sp in (s.splits or []))
             plans.append(SectionPlan(titles[i], QUESTION_KINDS[s.kind][0], s.marks_each, s.count, s.extra,
-                                     s.or_questions, s.kind))
+                                     s.or_questions, s.kind, splits=splits))
     return plans
+
+
+def split_problems(plan: list[SectionPlan], sections: list[dict]) -> list[str]:
+    """Does each section split as many questions, in the asked patterns, as the teacher chose?"""
+    problems = []
+    for p, s in zip(plan, sections):
+        if not p.splits:
+            continue
+        got = [tuple(part.get("marks") for part in q.get("parts") or []) for q in s.get("questions", [])
+               if isinstance(q, dict) and q.get("parts")]
+        for marks, want in p.splits:
+            if marks:
+                have = sum(1 for g in got if g == marks)
+                if have != want:
+                    problems.append(f"{p.title}: needs {want} question(s) split {'+'.join(map(str, marks))}, has {have}")
+        total = sum(n for _, n in p.splits)
+        if len(got) != total:
+            problems.append(f"{p.title}: needs {total} split question(s) in all, has {len(got)}")
+    return problems
 
 
 # Question "type" values the model may use for each kind (very short covers its sub-forms).
@@ -298,6 +319,14 @@ def pattern_guidance(plan: list[SectionPlan], full_marks: int) -> str:
             line += f' Write exactly {s.count} questions, "attempt": null.'
         if s.or_questions:
             line += f' Give {s.or_questions} of them an "or_question" alternative with the same marks.'
+        if s.splits:
+            asks = [f"{n} into parts of {'+'.join(map(str, m))} marks (in that order)" if m
+                    else f"{n} into 2-3 parts of your choosing" for m, n in s.splits]
+            total = sum(n for _, n in s.splits)
+            line += (f" Split exactly {total} of these questions into marked parts: {'; '.join(asks)}. A split "
+                     'question has "parts" (each with text, marks, answer); its own "text" is a short stem or the '
+                     'shared context, its "marks" the total, its "answer" null. All other questions have "parts": []. '
+                     'An or_question may be split the same way or be whole.')
         line += f" Counted marks: {s.marks_each} × {s.count} = {s.total}."
         lines.append(line)
     return "\n".join(lines)

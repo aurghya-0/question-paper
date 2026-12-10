@@ -66,6 +66,7 @@ CREATE INDEX IF NOT EXISTS bank_filter ON bank_questions(class_level, subject, d
 # Columns added to bank_questions after it was first created (in-place migration in init_db).
 BANK_COLUMNS = {
     "diagram": "TEXT",   # figure spec (app/diagrams.py), drawn again wherever the question is shown
+    "parts": "TEXT",     # JSON list of {text, marks, answer} for a split question
 }
 
 PAPER_COLUMNS = {
